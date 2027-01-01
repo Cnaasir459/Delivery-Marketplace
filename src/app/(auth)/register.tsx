@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 const options = [
   { role: 'customer', title: 'Customer', description: 'Browse, order and track deliveries.', icon: 'bag' as const },
   { role: 'dasher', title: 'Dasher', description: 'Accept deliveries and manage earnings.', icon: 'scooter' as const },
-  { role: 'merchant', title: 'Merchant', description: 'Manage your business, menu and orders.', icon: 'store' as const },
+  { role: 'merchant', title: 'Merchant', description: 'Manage your business, menu and orders.', icon: 'utensils' as const },
 ];
 
 export default function AccountTypeScreen() {
