@@ -36,7 +36,7 @@ export default function CustomerHomeScreen() {
     <ScrollView style={styles.root} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 100 }]}>
       <View style={styles.locationRow}>
         <Pressable onPress={openLocation} style={styles.locationButton} accessibilityRole="button">
-          <View style={styles.pin}><Icon name="map-pin" size={17} color={C.red} /></View>
+          <View style={styles.pin}><Icon name="pin" size={17} color={C.red} /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.eyebrow}>{language === 'so' ? 'GEELINTA LAGU GAARAY' : 'DELIVERING TO'}</Text>
             <Text style={styles.locationText} numberOfLines={1}>{location.town ? location.town + ', ' : ''}{location.city}</Text>
@@ -81,15 +81,15 @@ export default function CustomerHomeScreen() {
         </View>
       ) : (
         <View style={styles.emptyCard}>
-          <View style={styles.emptyIcon}><Icon name="store" size={25} color={C.red} /></View>
+          <View style={styles.emptyIcon}><Icon name="bag" size={25} color={C.red} /></View>
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Weli ma jiro dukaan furan' : 'No stores open here yet'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Dooro magaalo kale si aad u aragto dukaamada halkaas yaal.' : 'Choose another city or town to browse available stores there.'}</Text>
-          <Pressable onPress={openLocation} style={styles.chooseButton}><Icon name="map-pin" size={16} color={C.white} /><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo' : 'Choose a city or town'}</Text></Pressable>
+          <Pressable onPress={openLocation} style={styles.chooseButton}><Icon name="pin" size={16} color={C.white} /><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo' : 'Choose a city or town'}</Text></Pressable>
         </View>
       )}
 
       <View style={styles.trustRow}>
-        <Icon name="shield-check" size={16} color={C.green} />
+        <Icon name="check-circle" size={16} color={C.green} />
         <Text style={styles.trustText}>{language === 'so' ? 'Goobtaada si toos ah ayaa loo ogaadaa. Waad beddeli kartaa wakhti kasta.' : 'Your location is detected automatically. You can change it anytime.'}</Text>
       </View>
     </ScrollView>
