@@ -78,7 +78,7 @@ export async function loadMarketplace(city: string): Promise<{
   return {
     // Pharmacy listings stay hidden until the marketplace has an approved OTC-only product policy.
     categories: ((categoryResult.data || []) as MarketplaceCategory[]).filter((category) => !HIDDEN_CUSTOMER_CATEGORIES.has(category.id)),
-    stores,
+    stores: stores.filter((store) => !HIDDEN_CUSTOMER_CATEGORIES.has(store.category_id || '')),
   };
 }
 
@@ -93,6 +93,7 @@ export async function loadMarketplaceStore(id: string): Promise<MarketplaceStore
   if (!data) return null;
 
   const store = data as unknown as MarketplaceStore;
+  if (HIDDEN_CUSTOMER_CATEGORIES.has(store.category_id || '')) return null;
   return {
     ...store,
     menu_items: [...(store.menu_items || [])]
