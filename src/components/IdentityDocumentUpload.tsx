@@ -78,8 +78,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       setMessage('Add the front of your national ID or the photo page of your passport.');
       return;
     }
-    if (documentType === 'national_id' && !backUri && !backPath) {
-      setMessage('Add the back of your national ID card.');
+    if (!backUri && !backPath) {
+      setMessage('Add the back of your national ID or passport.');
       return;
     }
     setSaving(true);
@@ -88,9 +88,7 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       const next: DocumentPaths = {
         type: documentType,
         front_path: frontUri ? await upload(frontUri, 'front') : frontPath,
-        ...(documentType === 'national_id'
-          ? { back_path: backUri ? await upload(backUri, 'back') : backPath }
-          : {}),
+        back_path: backUri ? await upload(backUri, 'back') : backPath,
       };
       const { data, error: readError } = await supabase.from(table).select('application_data').eq('user_id', userId).maybeSingle();
       if (readError) throw readError;
@@ -109,7 +107,7 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
     }
   };
 
-  const documentReady = Boolean(paths.front_path && (paths.type === 'passport' || paths.back_path));
+  const documentReady = Boolean(paths.front_path && paths.back_path && paths.type === documentType);
 
   return (
     <View style={styles.card}>
@@ -117,7 +115,7 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       <Text style={styles.description}>Upload a clear photo of your Somali national ID or passport. These documents are private and visible only to you and authorized administrators.</Text>
       <View style={styles.typeRow}>
         <Pressable onPress={() => { setDocumentType('national_id'); setFrontUri(null); setBackUri(null); }} style={[styles.typeButton, documentType === 'national_id' && styles.typeSelected]}>
-          <Text style={[styles.typeText, documentType === 'national_id' && styles.typeTextSelected]}>National ID (NIRA)</Text>
+          <Text style={[styles.typeText, documentType === 'national_id' && styles.typeTextSelected]}>National ID (NIRA / Somali ID)</Text>
         </Pressable>
         <Pressable onPress={() => { setDocumentType('passport'); setFrontUri(null); setBackUri(null); }} style={[styles.typeButton, documentType === 'passport' && styles.typeSelected]}>
           <Text style={[styles.typeText, documentType === 'passport' && styles.typeTextSelected]}>Passport</Text>
@@ -125,8 +123,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       </View>
       {loading ? <ActivityIndicator color={C.red} /> : (
         <>
-          <PhotoField title={documentType === 'passport' ? 'Passport photo page' : 'National ID — front'} uri={frontUri} saved={documentType === paths.type && Boolean(paths.front_path)} onCamera={() => void choose('front', 'camera')} onLibrary={() => void choose('front', 'library')} />
-          {documentType === 'national_id' ? <PhotoField title="National ID — back" uri={backUri} saved={documentType === paths.type && Boolean(paths.back_path)} onCamera={() => void choose('back', 'camera')} onLibrary={() => void choose('back', 'library')} /> : null}
+          <PhotoField title={documentType === 'passport' ? 'Passport — photo page (front)' : 'National ID — front'} uri={frontUri} saved={documentType === paths.type && Boolean(paths.front_path)} onCamera={() => void choose('front', 'camera')} onLibrary={() => void choose('front', 'library')} />
+          <PhotoField title={documentType === 'passport' ? 'Passport — back cover' : 'National ID — back'} uri={backUri} saved={documentType === paths.type && Boolean(paths.back_path)} onCamera={() => void choose('back', 'camera')} onLibrary={() => void choose('back', 'library')} />
           <Pressable onPress={() => setConsent((value) => !value)} style={styles.consentRow}>
             <View style={[styles.checkbox, consent && styles.checked]}>{consent ? <Text style={styles.checkmark}>✓</Text> : null}</View>
             <Text style={styles.consentText}>I confirm these are my documents and agree to their use for partner identity verification.</Text>
