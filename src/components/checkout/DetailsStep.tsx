@@ -83,9 +83,10 @@ interface Props {
   onAutofill: () => void;
   onNext: () => void;
   onBack: () => void;
+  nextLabel?: string;
 }
 
-export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack }: Props) {
+export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack, nextLabel }: Props) {
   const F = (key: DetailKey, label: string, opts: Partial<FieldProps> = {}) => (
     <Field
       fieldKey={key}
@@ -195,7 +196,7 @@ export function DetailsStep({ details, errors, pickup, restaurant, onChange, onD
 
       <View style={styles.actions}>
         <Button testID="co-back" label="Back to cart" variant="outline" icon="arrow-left" onPress={onBack} />
-        <Button testID="co-next" label="Continue to payment" rightIcon="arrow-right" size="lg" onPress={onNext} style={{ flexGrow: 1 }} />
+        <Button testID="co-next" label={nextLabel || 'Continue to payment'} rightIcon="arrow-right" size="lg" onPress={onNext} style={{ flexGrow: 1 }} />
       </View>
     </View>
   );
