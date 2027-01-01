@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
+import { DASHER_LOCATION_TASK } from '../../lib/dasherLocationTask';
 
 type Delivery = {
   id: string;
