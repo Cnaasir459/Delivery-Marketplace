@@ -40,7 +40,7 @@ export function IdentityDocumentPreview({ applicationData }: Props) {
         <Text style={styles.empty}>Applicant has not uploaded identity documents.</Text>
       ) : (
         <View style={styles.images}>
-          {frontUrl ? <View style={styles.imageCard}><Text style={styles.imageLabel}>{documents.type === 'passport' ? 'Photo page' : 'Front'}</Text><Image source={{ uri: frontUrl }} style={styles.image} resizeMode="contain" /></View> : null}
+          {frontUrl ? <View style={styles.imageCard}><Text style={styles.imageLabel}>{'Front'}</Text><Image source={{ uri: frontUrl }} style={styles.image} resizeMode="contain" /></View> : null}
           {backUrl ? <View style={styles.imageCard}><Text style={styles.imageLabel}>Back</Text><Image source={{ uri: backUrl }} style={styles.image} resizeMode="contain" /></View> : null}
         </View>
       )}
