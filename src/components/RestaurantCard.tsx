@@ -19,6 +19,7 @@ export function RestaurantCard({ restaurant: r, catalog, coverHeight }: Props) {
   const { favorites, toggleFavorite } = useApp();
   const c = cuisineOf(catalog, r);
   const fav = favorites.includes(r.id);
+  const demoStore = r.id === '00000000-0000-4000-8000-000000000501';
 
   return (
     <View style={styles.card}>
@@ -68,11 +69,15 @@ export function RestaurantCard({ restaurant: r, catalog, coverHeight }: Props) {
           <Text style={styles.name} numberOfLines={2}>
             {r.name}
           </Text>
-          <View style={styles.rating}>
-            <Icon name="star" size={13} color={C.ink} />
-            <Text style={styles.ratingNum}>{r.rating.toFixed(1)}</Text>
-            <Text style={styles.ratingCount}>({fmtReviews(r.reviews)})</Text>
-          </View>
+          {demoStore ? (
+            <View style={styles.demoBadge}><Text style={styles.demoBadgeText}>DEMO STORE</Text></View>
+          ) : (
+            <View style={styles.rating}>
+              <Icon name="star" size={13} color={C.ink} />
+              <Text style={styles.ratingNum}>{r.rating.toFixed(1)}</Text>
+              <Text style={styles.ratingCount}>({fmtReviews(r.reviews)})</Text>
+            </View>
+          )}
         </View>
         <View style={styles.metaRow}>
           <Text style={styles.meta}>{r.price}</Text>
@@ -107,17 +112,15 @@ export function RestaurantCard({ restaurant: r, catalog, coverHeight }: Props) {
         </View>
 
         <View style={styles.paymentRow}>
-          <View style={styles.paymentTag}>
-            <Text style={styles.paymentTagText}>EVC Plus</Text>
-          </View>
-          <View style={styles.paymentTag}>
-            <Text style={styles.paymentTagText}>Zaad</Text>
-          </View>
-          {r.dashPass ? (
-            <View style={styles.paymentTag}>
-              <Text style={styles.paymentTagText}>DashPass</Text>
-            </View>
-          ) : null}
+          {demoStore ? (
+            <View style={styles.demoPaymentTag}><Text style={styles.demoPaymentText}>Test order · no payment</Text></View>
+          ) : (
+            <>
+              <View style={styles.paymentTag}><Text style={styles.paymentTagText}>EVC Plus</Text></View>
+              <View style={styles.paymentTag}><Text style={styles.paymentTagText}>Zaad</Text></View>
+              {r.dashPass ? <View style={styles.paymentTag}><Text style={styles.paymentTagText}>DashPass</Text></View> : null}
+            </>
+          )}
         </View>
       </View>
       </Pressable>
@@ -200,6 +203,8 @@ const styles = StyleSheet.create({
   body: { paddingTop: 12, paddingHorizontal: 14, paddingBottom: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   name: { flex: 1, fontSize: 17, fontWeight: '800', letterSpacing: -0.2, color: '#161616', lineHeight: 22 },
+  demoBadge: { backgroundColor: '#FFF0EC', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
+  demoBadgeText: { color: C.red, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, flexShrink: 0 },
   ratingNum: { fontSize: 13.5, fontWeight: '800', color: C.ink },
   ratingCount: { fontSize: 13, fontWeight: '600', color: C.muted },
@@ -217,4 +222,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   paymentTagText: { fontSize: 11, fontWeight: '600', color: '#2D3748' },
+  demoPaymentTag: { backgroundColor: '#FFF0EC', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5 },
+  demoPaymentText: { color: C.redInk, fontSize: 10, fontWeight: '800' },
 });
