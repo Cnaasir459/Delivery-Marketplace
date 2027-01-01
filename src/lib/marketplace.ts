@@ -94,7 +94,7 @@ export async function loadMarketplaceStore(id: string): Promise<MarketplaceStore
   const store = data as unknown as MarketplaceStore;
   return {
     ...store,
-    menu_items: [...(store.menu_items || [])].sort((a, b) => a.sort_order - b.sort_order),
+    menu_items: [...(store.menu_items || [])]\n      .filter((item) => item.category_id !== 'pharmacy')\n      .sort((a, b) => a.sort_order - b.sort_order),
   };
 }
 
