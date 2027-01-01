@@ -41,7 +41,8 @@ export function PushRegistration() {
 
         const projectId =
           Constants.easConfig?.projectId ||
-          Constants.expoConfig?.extra?.eas?.projectId;
+          Constants.expoConfig?.extra?.eas?.projectId ||
+          process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
         if (!projectId) {
           console.warn('Push registration skipped: configure the EAS projectId in app config.');
           return;
