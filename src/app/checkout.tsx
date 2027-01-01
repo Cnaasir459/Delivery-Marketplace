@@ -12,7 +12,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
-import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthorizeStep } from '../components/checkout/AuthorizeStep';
 import { DetailsStep } from '../components/checkout/DetailsStep';
@@ -20,6 +19,7 @@ import { OrderAside } from '../components/checkout/Aside';
 import { PaymentStep } from '../components/checkout/PaymentStep';
 import { Steps } from '../components/checkout/Steps';
 import { Icon } from '../components/Icon';
+import type { MapPinCoordinate } from '../components/AddressPinPicker';
 import { findRestaurant } from '../lib/catalog';
 import { buildCheckout, validateDetails, type CheckoutDetails, type CheckoutState } from '../lib/checkout';
 import { nowIso } from '../lib/format';
@@ -72,6 +72,7 @@ export default function CheckoutScreen() {
 
   const [co, setCo] = useState<CheckoutState | null>(null);
   const [placingDemo, setPlacingDemo] = useState(false);
+  const [deliveryPin, setDeliveryPin] = useState<MapPinCoordinate | null>(null);
   const isDemoStore = cart.restaurantId === '00000000-0000-4000-8000-000000000501';
   const coRef = useRef<CheckoutState | null>(null);
   coRef.current = co;
@@ -162,6 +163,7 @@ export default function CheckoutScreen() {
   }, [closeOverlay, openCart, placingDemo]);
 
   const updateDetails = (key: DetailKey, value: string) => {
+    if (key === 'address' || key === 'city' || key === 'state') setDeliveryPin(null);
     setCo((prev) => {
       if (!prev) return prev;
       return {
@@ -194,6 +196,7 @@ export default function CheckoutScreen() {
         d.instructions = 'Call when you arrive at the gate, please.';
         d.dropoff = 'hand';
       }
+      setDeliveryPin(null);
       setCo({ ...cur, details: d, errors: {} });
       toast('Demo details filled in.');
     } else if (which === 2) {
@@ -222,24 +225,13 @@ export default function CheckoutScreen() {
         toast('Please fix the highlighted fields.', 'error');
         return;
       }
+      if (!pickup && !deliveryPin) {
+        toast('Tap the map to pin your exact delivery address before continuing.', 'error');
+        return;
+      }
       if (isDemoStore) {
         if (placingDemo) return;
         setPlacingDemo(true);
-        let deliveryCoordinates: { latitude: number; longitude: number } | null = null;
-        try {
-          let permission = await Location.getForegroundPermissionsAsync();
-          if (permission.status !== 'granted' && permission.canAskAgain) {
-            permission = await Location.requestForegroundPermissionsAsync();
-          }
-          if (permission.status === 'granted') {
-            const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-            deliveryCoordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-          } else {
-            toast('Location permission is off. Your order can still be placed, but live map tracking may not show your delivery address.', 'error');
-          }
-        } catch (locationError) {
-          console.warn('Could not read customer delivery coordinates:', locationError);
-        }
         const { data, error } = await supabase.rpc('create_customer_order', {
           p_store_id: cart.restaurantId,
           p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
@@ -247,8 +239,8 @@ export default function CheckoutScreen() {
           p_delivery_city: cur.details.city || location.city,
           p_delivery_town: location.town || null,
           p_delivery_region: cur.details.state || location.state,
-          p_delivery_latitude: deliveryCoordinates?.latitude ?? null,
-          p_delivery_longitude: deliveryCoordinates?.longitude ?? null,
+          p_delivery_latitude: deliveryPin?.latitude ?? null,
+          p_delivery_longitude: deliveryPin?.longitude ?? null,
           p_customer_note: cur.details.instructions || null,
         });
         setPlacingDemo(false);
@@ -428,6 +420,8 @@ export default function CheckoutScreen() {
                   restaurant={restaurant}
                   onChange={updateDetails}
                   onDropoff={setDropoff}
+                  deliveryPin={deliveryPin}
+                  onDeliveryPinChange={setDeliveryPin}
                   onAutofill={() => autofill(1)}
                   onNext={next}
                   onBack={goBack}
