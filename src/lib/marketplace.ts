@@ -75,7 +75,7 @@ export async function loadMarketplace(city: string): Promise<{
   }));
 
   return {
-    categories: (categoryResult.data || []) as MarketplaceCategory[],
+    // Pharmacy listings stay hidden until the marketplace has an approved OTC-only product policy.\n    categories: ((categoryResult.data || []) as MarketplaceCategory[]).filter((category) => category.id !== 'pharmacy'),
     stores,
   };
 }
