@@ -247,6 +247,8 @@ export default function CheckoutScreen() {
           p_delivery_city: cur.details.city || location.city,
           p_delivery_town: location.town || null,
           p_delivery_region: cur.details.state || location.state,
+          p_delivery_latitude: deliveryCoordinates?.latitude ?? null,
+          p_delivery_longitude: deliveryCoordinates?.longitude ?? null,
           p_customer_note: cur.details.instructions || null,
         });
         setPlacingDemo(false);
