@@ -68,7 +68,7 @@ export default function CustomerSearchScreen() {
           <Icon name="bag" size={27} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Wax natiijo ah lama helin' : 'No matching stores yet'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Isku day magaalo kale ama beddel erayga raadinta.' : 'Try another city or a different search.'}</Text>
-          <Pressable onPress={openLocation} style={styles.choose}><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo ama degmo' : 'Choose a city or town'}</Text></Pressable>
+          <Pressable onPress={openBrowseLocation} style={styles.choose}><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo ama degmo' : 'Choose a city or town'}</Text></Pressable>
         </View>
       )}
     </ScrollView>
