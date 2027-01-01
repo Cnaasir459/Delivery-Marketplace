@@ -12,13 +12,13 @@ EXPO_PUBLIC_EAS_PROJECT_ID=your-eas-project-uuid
 
 Do not put Expo access tokens, Supabase service-role keys, or other secrets in this variable.
 
-## 3. Build and test on a physical device
+## 2. Build and test on a physical device
 
-Install the configured Expo notifications package and create a development/production build with EAS. Remote push notifications are not supported in Expo Go on Android. Sign in on the device and allow notifications; the app will register its Expo push token in `public.push_device_tokens`.
+The repository includes development, preview, and production profiles in `eas.json`. Run `npx eas-cli@latest init` to link the EAS project, then build a development client with `npx eas-cli@latest build --profile development --platform ios` (or `android`). Remote push notifications and background location require a development/production build; Expo Go is not sufficient. On the physical device, sign in and allow notifications and Always location access when delivering. The app registers its Expo push token in `public.push_device_tokens`.
 
 The Edge Function supports an optional `EXPO_ACCESS_TOKEN` secret if Enhanced Push Security is enabled for the Expo project. Without Enhanced Push Security, the Expo access token is not required.
 
-## Notification events
+## 3. Notification events
 
 - New order → merchant owner.
 - New offered delivery → approved dashers.
