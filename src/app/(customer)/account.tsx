@@ -92,7 +92,7 @@ export default function CustomerAccountScreen() {
         <Text style={styles.sectionTitle}>{language === 'so' ? 'Xogta gaarsiinta' : 'Delivery location'}</Text>
         <View style={styles.card}>
           <View style={styles.locationTop}>
-            <View style={styles.locationIcon}><Icon name="map-pin" size={21} color={C.red} /></View>
+            <View style={styles.locationIcon}><Icon name="pin" size={21} color={C.red} /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowLabel}>{language === 'so' ? 'GOOBTA SI TOOS AH LOO OGAADAY' : 'AUTOMATICALLY DETECTED'}</Text>
               <Text style={styles.locationValue}>{location.town ? location.town + ', ' : ''}{location.city}</Text>
