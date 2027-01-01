@@ -41,6 +41,7 @@ export interface User {
   name: string;
   email: string;
   phone: string;
+  phoneVerified: boolean;
   id: string;
   role: 'customer' | 'merchant' | 'dasher' | 'admin';
   accountStatus: 'active' | 'suspended' | 'restricted';
@@ -194,6 +195,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           name: typeof u.name === 'string' && u.name ? u.name : u.email.split('@')[0],
           email: u.email,
           phone: typeof u.phone === 'string' ? u.phone : '',
+          phoneVerified: typeof u.phoneVerified === 'boolean' ? u.phoneVerified : false,
           role: u.role || 'customer',
           accountStatus: u.accountStatus || 'active',
           applicationStatus: u.applicationStatus || null,
@@ -263,6 +265,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           name: profile?.full_name || sessionUser.user_metadata?.full_name || sessionUser.phone || 'SomaliDash User',
           email: profile?.email || sessionUser.email || '',
           phone: profile?.phone || sessionUser.phone || '',
+          phoneVerified: !!sessionUser.phone_confirmed_at,
           role: effectiveRole,
           accountStatus: accountState?.status || 'active',
           applicationStatus: application?.application_status || null,
