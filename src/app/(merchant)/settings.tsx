@@ -95,6 +95,7 @@ export default function MerchantSettings() {
               key={store.id}
               mapStyle={MAP_STYLE}
               style={StyleSheet.absoluteFill}
+              androidView="texture"
               onPress={(event) => {
                 const [longitude, latitude] = event.nativeEvent.lngLat as [number, number];
                 if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
