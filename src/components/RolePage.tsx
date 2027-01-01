@@ -88,7 +88,7 @@ export function RolePage({ title, subtitle, sections, onSignOut }: { title: stri
         </View>
         {onSignOut ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Log out" onPress={onSignOut} style={styles.signOutButton}>
-            <Icon name="logout" size={18} color="#C43B35" />
+            <Icon name="arrow-left" size={18} color="#C43B35" />
             <Text style={styles.signOutText}>Log Out</Text>
           </Pressable>
         ) : null}
