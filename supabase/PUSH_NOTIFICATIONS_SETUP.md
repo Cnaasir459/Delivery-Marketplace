@@ -1,29 +1,16 @@
 # SomaliDash push notification setup
 
-The app and Supabase notification pipeline are implemented. Two external configuration steps remain before remote push messages can reach phones.
+The database now dispatches each new `public.notifications` row automatically through `pg_net` to the deployed `push-notifications` Edge Function. No separate Dashboard Database Webhook is required. The function accepts only IDs of notification rows that already exist in this Supabase project; notification content and recipient are loaded server-side.
 
 ## 1. Link the Expo app to an EAS project
 
-Create/link the Expo project using the Expo account that owns SomaliDash. Add its public project ID to the app's environment as:
+The remaining remote-push prerequisite is a real EAS project ID. Run `eas init` from the mobile app project using the Expo account that owns the app. This creates or links the Expo project and adds `extra.eas.projectId` to the app configuration. Alternatively set:
 
 ```env
 EXPO_PUBLIC_EAS_PROJECT_ID=your-eas-project-uuid
 ```
 
-The same value can instead be added to `expo.extra.eas.projectId` in app configuration. Do not put Expo access tokens, Supabase service-role keys, or other secrets in this variable.
-
-## 2. Create the Supabase Database Webhook
-
-In the Supabase Dashboard for project `tdhjhovtzkitlmhqwtpz`:
-
-1. Open **Database → Webhooks** and create a webhook.
-2. Select table `public.notifications` and event **INSERT**.
-3. Choose **Supabase Edge Functions** as the destination and select `push-notifications`.
-4. Use method **POST** and content type `application/json`.
-5. Add the authorization header using the Dashboard's **service key** option. Do not copy the service-role key into source code or a client app.
-6. Save the webhook.
-
-The deployed Edge Function has JWT verification disabled for webhook delivery, but it independently checks that the Authorization header matches the server-side Supabase service-role key.
+Do not put Expo access tokens, Supabase service-role keys, or other secrets in this variable.
 
 ## 3. Build and test on a physical device
 
