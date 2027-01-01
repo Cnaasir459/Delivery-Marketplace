@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Platform } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
@@ -17,10 +17,12 @@ Notifications.setNotificationHandler({
 
 export function PushRegistration() {
   const { user } = useApp();
+  const pushReady = useRef(false);
 
   useEffect(() => {
     if (!user?.id || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
     let cancelled = false;
+    pushReady.current = false;
 
     const register = async () => {
       try {
@@ -60,16 +62,48 @@ export function PushRegistration() {
           },
           { onConflict: 'user_id,expo_push_token' }
         );
-        if (error) console.warn('Push token registration failed:', error.message);
+        if (error) {
+          pushReady.current = false;
+          console.warn('Push token registration failed:', error.message);
+        } else {
+          pushReady.current = true;
+        }
       } catch (error) {
         console.warn('Push notification registration failed:', error);
       }
     };
 
     void register();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void register();
+    });
     return () => {
       cancelled = true;
+      appState.remove();
     };
+  }, [user?.id]);
+
+  // If remote push is not configured on this build yet, still surface new
+  // notifications immediately while the app is open.
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase.channel('user-notifications-' + user.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: 'user_id=eq.' + user.id,
+      }, (payload) => {
+        if (pushReady.current || AppState.currentState !== 'active') return;
+        const row = payload.new as { title?: string; body?: string; data?: Record<string, unknown> };
+        if (!row.title || !row.body) return;
+        void Notifications.scheduleNotificationAsync({
+          content: { title: row.title, body: row.body, data: row.data || {}, sound: 'default' },
+          trigger: null,
+        });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
   }, [user?.id]);
 
   useEffect(() => {
