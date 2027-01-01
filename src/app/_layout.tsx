@@ -22,6 +22,7 @@ import { ToastHost } from '../components/ToastHost';
 import { GlobalOverlays } from '../components/GlobalOverlays';
 import { SplashGate } from '../components/SplashGate';
 import { PushRegistration } from '../components/PushRegistration';
+import { NetworkLoadingOverlay } from '../components/NetworkLoadingOverlay';
 import '../lib/dasherLocationTask';
 
 void SplashScreen.preventAutoHideAsync();
@@ -38,6 +39,7 @@ export default function RootLayout() {
         <SplashGate />
         <ToastHost />
         <GlobalOverlays />
+        <NetworkLoadingOverlay />
       </AppProvider>
     </GestureHandlerRootView>
   );
