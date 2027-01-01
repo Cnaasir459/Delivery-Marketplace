@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/Icon';
+import { DeliveryMap } from '../../../components/DeliveryMap';
 import { supabase } from '../../../lib/supabase';
 import { C } from '../../../theme';
 
@@ -22,7 +22,7 @@ type LiveOrder = {
   delivery_fee: number;
   total: number;
   customer_note: string | null;
-  stores?: { name?: string; address?: string } | null;
+  stores?: { name?: string; address?: string; latitude?: number | null; longitude?: number | null } | null;
   order_items?: Array<{ name: string; quantity: number; unit_price: number }>;
   deliveries?: Array<{ id: string; status: string; dasher_id: string | null }> | { id: string; status: string; dasher_id: string | null } | null;
 };
@@ -52,7 +52,7 @@ export default function CustomerOrderScreen() {
   const load = useCallback(async () => {
     if (!id) { setError('Missing order ID.'); setLoading(false); return; }
     const { data, error: fetchError } = await supabase.from('orders')
-      .select('id,order_number,status,created_at,delivery_address,delivery_city,delivery_town,delivery_region,delivery_latitude,delivery_longitude,subtotal,delivery_fee,total,customer_note,stores(name,address),order_items(name,quantity,unit_price),deliveries(id,status,dasher_id)')
+      .select('id,order_number,status,created_at,delivery_address,delivery_city,delivery_town,delivery_region,delivery_latitude,delivery_longitude,subtotal,delivery_fee,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price),deliveries(id,status,dasher_id)')
       .eq('id', id).maybeSingle();
     if (fetchError || !data) {
       setError(fetchError?.message || 'Order not found.');
@@ -117,11 +117,16 @@ export default function CustomerOrderScreen() {
     if (!order || order.delivery_latitude == null || order.delivery_longitude == null) return null;
     return { latitude: order.delivery_latitude, longitude: order.delivery_longitude };
   }, [order]);
-  const mapCenter = dasherLocation || customerCoordinates;
-  const openMap = () => {
-    if (!mapCenter) return;
-    void Linking.openURL('https://www.google.com/maps/search/?api=1&query=' + mapCenter.latitude + ',' + mapCenter.longitude);
-  };
+  const storeCoordinates = useMemo(() => {
+    const latitude = order?.stores?.latitude;
+    const longitude = order?.stores?.longitude;
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
+    return { latitude, longitude };
+  }, [order]);
+  const mapCenter = dasherLocation || customerCoordinates || storeCoordinates;
+  const routeDestination = ['accepted', 'traveling_to_pickup', 'arrived_at_pickup'].includes(deliveryStatus)
+    ? storeCoordinates
+    : customerCoordinates;
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={C.red} /><Text style={styles.muted}>Loading your order…</Text></View>;
   if (!order) return <View style={styles.center}><Text style={styles.errorTitle}>Order unavailable</Text><Text style={styles.muted}>{error}</Text><Pressable onPress={() => router.replace('/(customer)' as any)} style={styles.primary}><Text style={styles.primaryText}>Back to home</Text></Pressable></View>;
@@ -143,30 +148,19 @@ export default function CustomerOrderScreen() {
       <View style={styles.card}>
         <View style={styles.mapHeader}><Text style={styles.sectionTitle}>Live delivery tracking</Text><View style={styles.liveBadge}><View style={styles.liveDotSmall} /><Text style={styles.liveBadgeText}>LIVE</Text></View></View>
         {mapCenter ? (
-          Platform.OS === 'ios' ? (
-            <MapView
-              style={styles.map}
-              region={{ latitude: mapCenter.latitude, longitude: mapCenter.longitude, latitudeDelta: 0.018, longitudeDelta: 0.018 }}
-              showsCompass
-              showsScale
-              toolbarEnabled={false}
-            >
-              {customerCoordinates ? <Marker coordinate={customerCoordinates} title="Your delivery address" pinColor="#E23B35" /> : null}
-              {dasherLocation ? <Marker coordinate={dasherLocation} title="Your dasher" description="Live location" pinColor="#246BCE" /> : null}
-            </MapView>
-          ) : (
-            <View style={styles.mapFallback}>
-              <Icon name="map-pin" size={24} color={C.red} />
-              <Text style={styles.bodyText}>{dasherLocation ? 'Your dasher’s latest coordinates are available.' : 'Your delivery address coordinates are saved.'}</Text>
-              <Text style={styles.coordinates}>{mapCenter.latitude.toFixed(5)}, {mapCenter.longitude.toFixed(5)}</Text>
-              <Pressable onPress={openMap} style={styles.mapButton}><Text style={styles.mapButtonText}>Open map</Text></Pressable>
-            </View>
-          )
+          <DeliveryMap
+            currentLocation={dasherLocation}
+            pickupLocation={storeCoordinates}
+            destination={customerCoordinates}
+            routeFrom={dasherLocation || undefined}
+            routeTo={dasherLocation ? routeDestination : null}
+            height={230}
+          />
         ) : (
           <View style={styles.mapFallback}>
             <Icon name="map-pin" size={24} color={C.muted} />
             <Text style={styles.bodyText}>{dasherId ? 'Waiting for your dasher’s first location update…' : 'Map tracking starts when a dasher accepts your delivery.'}</Text>
-            <Text style={styles.mutedSmall}>Allow location access at checkout to save your delivery pin.</Text>
+            <Text style={styles.mutedSmall}>A saved map pin is required for accurate delivery tracking.</Text>
           </View>
         )}
         <Text style={styles.mutedSmall}>{dasherLocation ? 'Dasher location last updated ' + new Date(dasherLocation.updated_at || Date.now()).toLocaleTimeString() : 'The dasher’s position will appear after they accept and share their location.'}</Text>
@@ -219,11 +213,7 @@ const styles = StyleSheet.create({
   liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#EAF7EF', borderRadius: 20, paddingHorizontal: 9, paddingVertical: 5 },
   liveDotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.green },
   liveBadgeText: { color: C.green, fontSize: 8, fontWeight: '900' },
-  map: { height: 230, width: '100%', borderRadius: 13, overflow: 'hidden' },
   mapFallback: { minHeight: 150, backgroundColor: '#F1F3F5', borderRadius: 13, padding: 18, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  coordinates: { color: C.ink, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  mapButton: { backgroundColor: C.red, borderRadius: 10, paddingHorizontal: 15, paddingVertical: 9 },
-  mapButtonText: { color: C.white, fontSize: 11, fontWeight: '900' },
   pinCard: { backgroundColor: '#EAF7EF', borderRadius: 18, padding: 16, alignItems: 'center', gap: 6 },
   pinLabel: { color: C.green, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   pin: { color: C.ink, fontSize: 32, fontWeight: '900', letterSpacing: 7 },
