@@ -87,8 +87,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
     try {
       const next: DocumentPaths = {
         type: documentType,
-        front_path: frontUri ? await upload(frontUri, 'front') : frontPath,
-        back_path: backUri ? await upload(backUri, 'back') : backPath,
+        front_path: frontUri ? await upload(frontUri, 'front') : frontPath ?? undefined,
+        back_path: backUri ? await upload(backUri, 'back') : backPath ?? undefined,
       };
       const { data, error: readError } = await supabase.from(table).select('application_data').eq('user_id', userId).maybeSingle();
       if (readError) throw readError;
