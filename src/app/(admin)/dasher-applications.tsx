@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 import { useApp } from '../../store/AppContext';
 import { Icon } from '../../components/Icon';
+import { IdentityDocumentPreview } from '../../components/IdentityDocumentPreview';
 
 type DasherApplication = {
   id: string;
@@ -143,6 +144,7 @@ export default function DasherApplicationsScreen() {
                 <View style={styles.detailItem}><Icon name="phone" size={15} color="#7D8794" /><View style={styles.detailCopy}><Text style={styles.detailLabel}>PHONE</Text><Text style={styles.detailValue}>{phone}</Text></View></View>
                 <View style={styles.detailItem}><Icon name="scooter" size={15} color="#7D8794" /><View style={styles.detailCopy}><Text style={styles.detailLabel}>VEHICLE</Text><Text style={styles.detailValue}>{vehicle}</Text></View></View>
               </View>
+              <IdentityDocumentPreview applicationData={application.application_data} />
               <View style={styles.cardFooter}>
                 <Text style={styles.submitted}>Submitted {new Date(application.created_at).toLocaleDateString()}</Text>
                 <View style={styles.actions}>

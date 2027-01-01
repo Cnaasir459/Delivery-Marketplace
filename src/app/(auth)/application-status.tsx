@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
+import { IdentityDocumentUpload } from '../../components/IdentityDocumentUpload';
 
 type ApplicationStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended';
 
@@ -100,6 +101,9 @@ export default function ApplicationStatusScreen() {
           <Text style={styles.help}>{status === 'pending' && language === 'so' ? 'Codsigaaga waa la helay. Waxaan si toos ah u hubinaynaa wixii isbeddel ah.' : 'You do not need to restart the app. Approval updates automatically.'}</Text>
           <Text style={styles.support}>Need help? support@somalidash.com</Text>
         </View>
+        {user?.id && (user.role === 'dasher' || user.role === 'merchant') ? (
+          <IdentityDocumentUpload userId={user.id} role={user.role} />
+        ) : null}
       </ScrollView>
     </View>
   );

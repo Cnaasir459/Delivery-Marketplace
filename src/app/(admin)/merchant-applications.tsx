@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 import { useApp } from '../../store/AppContext';
 import { Icon } from '../../components/Icon';
+import { IdentityDocumentPreview } from '../../components/IdentityDocumentPreview';
 
 type MerchantApplication = {
   id: string;
@@ -116,6 +117,7 @@ export default function MerchantApplicationsScreen() {
                 <View style={{ flex: 1 }}><Text style={styles.label}>BUSINESS</Text><Text style={styles.value}>{business}</Text></View>
                 <View style={{ flex: 1 }}><Text style={styles.label}>PHONE</Text><Text style={styles.value}>{phone}</Text></View>
               </View>
+              <IdentityDocumentPreview applicationData={item.application_data} />
               <Text style={styles.date}>Submitted {new Date(item.created_at).toLocaleDateString()}</Text>
               <View style={styles.actions}>
                 <Pressable disabled={busy} style={styles.reject} onPress={() => decide(item, 'rejected')}><Text style={styles.rejectText}>Reject</Text></Pressable>

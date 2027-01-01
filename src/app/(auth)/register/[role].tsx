@@ -39,7 +39,7 @@ export default function RoleRegistrationScreen() {
           ? { phone: phone.trim(), business_name: businessName.trim(), address: address.trim() }
           : {};
 
-      const { error: authError } = await supabase.auth.signUp({
+      const { data: authData, error: authError } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -53,10 +53,14 @@ export default function RoleRegistrationScreen() {
       });
       if (authError) throw authError;
 
+      if (role !== 'customer' && authData.session) {
+        router.replace('/(auth)/application-status');
+        return;
+      }
       setSuccess(
         role === 'customer'
           ? 'Account created. Check your email to confirm your account.'
-          : 'Application submitted. Check your email to confirm, then our team will review your application.'
+          : 'Account created. Confirm your email, then sign in. You must upload the front and back of your national ID or passport from Application Status before your application can be reviewed.'
       );
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Registration failed.');
