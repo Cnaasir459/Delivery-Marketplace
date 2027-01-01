@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentCity, locationFromSaved, locationFromSuggestion, townsFor } from '../lib/location';
@@ -9,11 +9,24 @@ import { Segmented } from './Controls';
 import { Sheet } from './Sheet';
 
 export function LocationSheet() {
-  const { catalog, location, applyLocation, closeOverlay, savedAddresses, saveAddress, language } = useApp();
+  const { catalog, location, browseLocation, overlay, applyLocation, applyBrowseLocation, closeOverlay, savedAddresses, saveAddress, language } = useApp();
+  const browsing = overlay?.type === 'location' && overlay.purpose === 'browse';
+  const activeLocation = browsing ? browseLocation : location;
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<'delivery' | 'pickup'>(location.mode);
-  const [cityId, setCityId] = useState(location.cityId);
-  const [townId, setTownId] = useState(location.townId);
+  const [mode, setMode] = useState<'delivery' | 'pickup'>(activeLocation.mode);
+  const [cityId, setCityId] = useState(activeLocation.cityId);
+  const [townId, setTownId] = useState(activeLocation.townId);
+
+  useEffect(() => {
+    setMode(activeLocation.mode);
+    setCityId(activeLocation.cityId);
+    setTownId(activeLocation.townId);
+  }, [activeLocation.cityId, activeLocation.mode, activeLocation.townId]);
+
+  const commitLocation = (next: Parameters<typeof applyLocation>[0]) => {
+    if (browsing) applyBrowseLocation(next);
+    else applyLocation(next);
+  };
   const [query, setQuery] = useState('');
   const [manualAddress, setManualAddress] = useState('');
   const [manualApt, setManualApt] = useState('');
@@ -204,7 +217,7 @@ export function LocationSheet() {
                 <Text style={styles.sectionLabel}>{language === 'so' ? 'Cinwaanada kaydsan' : 'Saved addresses'}</Text>
                 {[...savedAddresses, ...catalog.SAVED_ADDRESSES].filter((a, index, list) => list.findIndex((x) => x.address === a.address && x.cityId === a.cityId) === index).map((a) => {
                   const active =
-                    location.mode === 'delivery' && location.address === a.address && location.cityId === a.cityId;
+                    activeLocation.mode === 'delivery' && activeLocation.address === a.address && activeLocation.cityId === a.cityId;
                   const loc = locationFromSaved(catalog, a.id);
                   return (
                     <Pressable
