@@ -80,7 +80,7 @@ returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if (new.role is distinct from old.role or new.is_active is distinct from old.is_active) and not public.is_admin() then
     raise exception 'Only administrators may change role or account activity';
-  end;
+  end if;
   return new;
 end;
 $$;
@@ -166,7 +166,7 @@ begin
     where user_id = target_user;
   else
     raise exception 'Invalid application type';
-  end;
+  end if;
 
   if next_status = 'approved' then
     update public.profiles set role = application_type::public.app_role where id = target_user;

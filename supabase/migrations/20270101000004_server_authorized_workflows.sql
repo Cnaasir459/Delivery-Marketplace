@@ -71,7 +71,7 @@ begin
       or (target.status = 'preparing' and next_status = 'ready')
     ) then
       raise exception 'Invalid merchant order transition';
-    end;
+    end if;
   else
     raise exception 'Not authorized to change this order';
   end if;
