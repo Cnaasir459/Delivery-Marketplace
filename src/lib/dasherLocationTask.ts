@@ -36,7 +36,13 @@ TaskManager.defineTask(DASHER_LOCATION_TASK, async ({ data, error }) => {
     .in('status', ACTIVE_DELIVERY_STATES)
     .limit(1)
     .maybeSingle();
-  if (deliveryError || !activeDelivery) return;
+  if (deliveryError) return;
+  if (!activeDelivery) {
+    if (await Location.hasStartedLocationUpdatesAsync(DASHER_LOCATION_TASK)) {
+      await Location.stopLocationUpdatesAsync(DASHER_LOCATION_TASK);
+    }
+    return;
+  }
 
   await supabase.from('dasher_locations').upsert(
     {
