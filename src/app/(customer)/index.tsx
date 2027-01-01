@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ export default function CustomerHomeScreen() {
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeOrder, setActiveOrder] = useState<any>(null);
+  const realtimeGeneration = useRef(0);
 
   const loadStores = useCallback(async () => {
     setLoading(true);
@@ -50,7 +51,9 @@ export default function CustomerHomeScreen() {
   useEffect(() => {
     void loadActiveOrder();
     if (!user?.id) return;
-    const channel = supabase.channel('customer-home-orders-' + user.id)
+    // Give every effect instance its own topic. Route transitions/Strict Mode can
+    // overlap async channel removal with a new mount of this screen.
+    const channel = supabase.channel('customer-home-orders-' + user.id + '-' + (++realtimeGeneration.current))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'customer_id=eq.' + user.id }, () => { void loadActiveOrder(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => { void loadActiveOrder(); })
       .subscribe();
