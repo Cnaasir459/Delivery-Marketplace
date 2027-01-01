@@ -99,7 +99,7 @@ export default function DasherApplicationsScreen() {
             <Text style={styles.summaryLabel}>Awaiting your review</Text>
           </View>
           <Pressable style={styles.refreshButton} onPress={() => void loadApplications()} accessibilityRole="button" accessibilityLabel="Refresh applications">
-            <Icon name="refresh" size={18} color="#FFFFFF" />
+            <><Icon name="arrow-right" size={17} color="#FFFFFF" /><Text style={styles.refreshLabel}>Refresh</Text></>
           </Pressable>
         </View>
 
