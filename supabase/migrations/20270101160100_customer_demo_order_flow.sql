@@ -63,43 +63,35 @@ create policy "deliveries_approved_dasher_available_read"
 on public.deliveries for select to authenticated
 using (status = 'offered' and dasher_id is null and public.is_approved_active_dasher());
 
+create or replace function public.dasher_can_view_order(target_order_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select public.is_approved_active_dasher()
+    and exists (
+      select 1 from public.deliveries d
+      where d.order_id = target_order_id
+        and (
+          (d.status = 'offered' and d.dasher_id is null)
+          or exists (
+            select 1 from public.dasher_profiles dp
+            where dp.id = d.dasher_id and dp.user_id = auth.uid()
+          )
+        )
+    );
+$;
+
+revoke all on function public.dasher_can_view_order(uuid) from public, anon;
+grant execute on function public.dasher_can_view_order(uuid) to authenticated;
+
 drop policy if exists "orders_approved_dasher_read" on public.orders;
 create policy "orders_approved_dasher_read"
 on public.orders for select to authenticated
-using (
-  public.is_approved_active_dasher()
-  and exists (
-    select 1 from public.deliveries d
-    where d.order_id = orders.id
-      and (
-        (d.status = 'offered' and d.dasher_id is null)
-        or exists (
-          select 1 from public.dasher_profiles dp
-          where dp.id = d.dasher_id and dp.user_id = auth.uid()
-        )
-      )
-  )
-);
+using (public.dasher_can_view_order(id));
 
 drop policy if exists "order_items_approved_dasher_read" on public.order_items;
 create policy "order_items_approved_dasher_read"
 on public.order_items for select to authenticated
-using (
-  public.is_approved_active_dasher()
-  and exists (
-    select 1
-    from public.orders o
-    join public.deliveries d on d.order_id = o.id
-    where o.id = order_items.order_id
-      and (
-        (d.status = 'offered' and d.dasher_id is null)
-        or exists (
-          select 1 from public.dasher_profiles dp
-          where dp.id = d.dasher_id and dp.user_id = auth.uid()
-        )
-      )
-  )
-);
+using (public.dasher_can_view_order(order_id));
 
 create or replace function public.create_customer_order(
   p_store_id uuid,
