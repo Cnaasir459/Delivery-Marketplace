@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../store/AppContext';
@@ -13,6 +13,7 @@ export default function DasherDashboard() {
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [activeDelivery, setActiveDelivery] = useState<any>(null);
+  const realtimeGeneration = useRef(0);
 
   const loadDashboard = useCallback(async () => {
     if (!user?.id) return;
@@ -35,7 +36,8 @@ export default function DasherDashboard() {
   useEffect(() => {
     void loadDashboard();
     if (!user?.id) return;
-    const channel = supabase.channel('dasher-dashboard-' + user.id)
+    // Avoid reusing a Realtime topic while an earlier effect is still removing it.
+    const channel = supabase.channel('dasher-dashboard-' + user.id + '-' + (++realtimeGeneration.current))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dasher_profiles', filter: 'user_id=eq.' + user.id }, () => { void loadDashboard(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => { void loadDashboard(); })
       .subscribe();
