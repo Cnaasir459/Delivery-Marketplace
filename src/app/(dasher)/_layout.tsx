@@ -26,6 +26,7 @@ export default function DasherLayout() {
       <Stack screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
         <Stack.Screen name="deliveries" options={{ title: 'Deliveries' }} />
+        <Stack.Screen name="history" options={{ title: 'Delivery History' }} />
         <Stack.Screen name="earnings" options={{ title: 'Earnings' }} />
         <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       </Stack>
