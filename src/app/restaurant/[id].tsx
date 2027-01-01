@@ -171,8 +171,8 @@ export default function RestaurantScreen() {
                   <Icon name={fav ? 'heart-fill' : 'heart'} size={19} color={fav ? C.red : C.ink} />
                 </Pressable>
                 <View style={styles.openNow}>
-                  <View style={styles.greenDot} />
-                  <Text style={styles.openText}>{demoStore ? 'Test orders open' : 'Open now'}</Text>
+                  <View style={[styles.greenDot, !demoStore && { backgroundColor: C.muted2 }]} />
+                  <Text style={styles.openText}>{demoStore ? 'Test orders open' : 'Preview only'}</Text>
                 </View>
               </View>
             </View>
@@ -183,12 +183,14 @@ export default function RestaurantScreen() {
               {restaurant.dashPass ? ' · DashPass' : ''}
             </Text>
 
-            {demoStore ? (
-              <View style={styles.demoNotice}>
-                <Icon name="info" size={16} color={C.redInk} />
-                <Text style={styles.demoNoticeText}>This is a temporary test merchant. Orders are delivered to the dasher app and no payment is taken.</Text>
-              </View>
-            ) : null}
+            <View style={styles.demoNotice}>
+              <Icon name="info" size={16} color={C.redInk} />
+              <Text style={styles.demoNoticeText}>
+                {demoStore
+                  ? 'This is a temporary test merchant. Orders are sent to the dasher app and no payment is taken.'
+                  : 'Store preview only. Live mobile-money payment verification is not connected, so ordering is disabled.'}
+              </Text>
+            </View>
 
             {restaurant.offer ? (
               <View style={styles.offer}>
