@@ -16,18 +16,16 @@ import { t } from '../lib/i18n';
 export function CustomerNav() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const { openCart, topSearchOpen, openTopSearch, closeTopSearch, language } = useApp();
+  const { openCart, language } = useApp();
   
   const home = pathname === '/(customer)' || pathname === '/(customer)/';
   const account = pathname.startsWith('/(customer)/account') || pathname.startsWith('/account');
-  const saved = pathname.includes('?view=saved') || pathname === '/(customer)/saved';
+  const saved = pathname.includes('saved');
+  const search = pathname.startsWith('/(customer)/search') || pathname.startsWith('/search');
 
   const goHome = () => router.replace('/(customer)' as any);
   
-  const openSearch = () => {
-    if (topSearchOpen) closeTopSearch();
-    else openTopSearch();
-  };
+  const openSearch = () => router.push('/(customer)/search' as any);
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]} pointerEvents="box-none">
@@ -40,8 +38,8 @@ export function CustomerNav() {
         </Pressable>
         
         <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="Search" style={styles.item}>
-          <Icon name="search" size={22} color={topSearchOpen ? C.red : C.muted} />
-          <Text style={[styles.label, topSearchOpen && styles.labelActive]}>{t(language, 'search')}</Text>
+          <Icon name="search" size={22} color={search ? C.red : C.muted} />
+          <Text style={[styles.label, search && styles.labelActive]}>{t(language, 'search')}</Text>
         </Pressable>
         
         <Pressable
