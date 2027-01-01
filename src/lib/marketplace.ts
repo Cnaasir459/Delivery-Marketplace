@@ -70,7 +70,7 @@ export async function loadMarketplace(city: string): Promise<{
   const stores = ((storeResult.data || []) as unknown as MarketplaceStore[]).map((store) => ({
     ...store,
     menu_items: [...(store.menu_items || [])]
-      .filter((item) => item.is_available)
+      .filter((item) => item.is_available && item.category_id !== 'pharmacy')
       .sort((a, b) => a.sort_order - b.sort_order),
   }));
 
