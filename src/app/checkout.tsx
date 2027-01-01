@@ -229,6 +229,13 @@ export default function CheckoutScreen() {
         toast('Tap the map to pin your exact delivery address before continuing.', 'error');
         return;
       }
+      // Never run the local PIN simulator for a live merchant store. Until a
+      // provider integration confirms real payment server-side, live checkout
+      // must remain unavailable rather than creating a falsely-paid order.
+      if (!isDemoStore) {
+        toast('Live mobile-money payments are not connected yet. Ordering is disabled for this store until real payment verification is available.', 'error');
+        return;
+      }
       if (isDemoStore) {
         if (placingDemo) return;
         setPlacingDemo(true);

@@ -115,11 +115,7 @@ export function RestaurantCard({ restaurant: r, catalog, coverHeight }: Props) {
           {demoStore ? (
             <View style={styles.demoPaymentTag}><Text style={styles.demoPaymentText}>Test order · no payment</Text></View>
           ) : (
-            <>
-              <View style={styles.paymentTag}><Text style={styles.paymentTagText}>EVC Plus</Text></View>
-              <View style={styles.paymentTag}><Text style={styles.paymentTagText}>Zaad</Text></View>
-              {r.dashPass ? <View style={styles.paymentTag}><Text style={styles.paymentTagText}>DashPass</Text></View> : null}
-            </>
+            <View style={styles.demoPaymentTag}><Text style={styles.demoPaymentText}>Preview only · ordering disabled</Text></View>
           )}
         </View>
       </View>
