@@ -6,6 +6,7 @@ import { formatSomaliPhoneInput } from '../../lib/phone';
 import { C } from '../../theme';
 import { Button } from '../Button';
 import { Icon } from '../Icon';
+import { AddressPinPicker, type MapPinCoordinate } from '../AddressPinPicker';
 
 type DetailKey = keyof CheckoutDetails;
 
@@ -84,9 +85,11 @@ interface Props {
   onNext: () => void;
   onBack: () => void;
   nextLabel?: string;
+  deliveryPin?: MapPinCoordinate | null;
+  onDeliveryPinChange?: (coordinate: MapPinCoordinate) => void;
 }
 
-export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack, nextLabel }: Props) {
+export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack, nextLabel, deliveryPin = null, onDeliveryPinChange }: Props) {
   const F = (key: DetailKey, label: string, opts: Partial<FieldProps> = {}) => (
     <Field
       fieldKey={key}
@@ -146,6 +149,19 @@ export function DetailsStep({ details, errors, pickup, restaurant, onChange, onD
           </>
         ) : null}
       </View>
+
+      {!pickup ? (
+        <View style={styles.pinSection}>
+          <Text style={styles.optTitle}>Pin your exact delivery location</Text>
+          <Text style={styles.pinHint}>Move the map and tap the exact building or entrance. This pin guides your dasher; the typed address alone may not be precise enough.</Text>
+          <AddressPinPicker city={details.city} value={deliveryPin} onChange={(coordinate) => onDeliveryPinChange?.(coordinate)} />
+          <Text style={[styles.pinCoordinates, !deliveryPin && styles.pinMissing]}>
+            {deliveryPin
+              ? deliveryPin.latitude.toFixed(6) + ', ' + deliveryPin.longitude.toFixed(6)
+              : 'Required: tap the map to place your delivery pin'}
+          </Text>
+        </View>
+      ) : null}
 
       {!pickup ? (
         <View style={styles.optGroup}>
@@ -251,6 +267,10 @@ const styles = StyleSheet.create({
   textarea: { height: 84, paddingTop: 11, paddingBottom: 11, lineHeight: 21 },
   error: { color: '#B3261E', fontSize: 12.5, fontWeight: '600', marginTop: 5, lineHeight: 17 },
   hint: { color: C.muted, fontSize: 12, marginTop: 5, lineHeight: 17 },
+  pinSection: { marginTop: 18, gap: 8 },
+  pinHint: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  pinCoordinates: { color: C.ink, fontSize: 10, fontWeight: '800' },
+  pinMissing: { color: C.red },
   optGroup: { marginTop: 18 },
   optTitle: { fontSize: 13.5, fontWeight: '800', color: C.ink, marginBottom: 9 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
+import { DeliveryMap, type DeliveryMapCoordinate } from '../../components/DeliveryMap';
 import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
@@ -13,14 +14,20 @@ type Delivery = {
   status: string;
   created_at: string;
   order_id: string;
+  pickup_latitude: number | null;
+  pickup_longitude: number | null;
+  dropoff_latitude: number | null;
+  dropoff_longitude: number | null;
   orders?: {
     order_number: string;
     delivery_address: string;
     delivery_city: string;
     delivery_town: string | null;
+    delivery_latitude: number | null;
+    delivery_longitude: number | null;
     total: number;
     customer_note: string | null;
-    stores?: { name?: string; address?: string } | null;
+    stores?: { name?: string; address?: string; latitude?: number | null; longitude?: number | null } | null;
     order_items?: Array<{ name: string; quantity: number; unit_price: number }>;
   } | null;
 };
@@ -42,10 +49,12 @@ export default function DasherDeliveries() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
   const [trackingStatus, setTrackingStatus] = useState('');
+  const [dasherProfileId, setDasherProfileId] = useState<string | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<DeliveryMapCoordinate | null>(null);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('deliveries')
-      .select('id,status,created_at,order_id,orders!inner(order_number,delivery_address,delivery_city,delivery_town,total,customer_note,stores(name,address),order_items(name,quantity,unit_price))')
+      .select('id,status,created_at,order_id,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,orders!inner(order_number,delivery_address,delivery_city,delivery_town,delivery_latitude,delivery_longitude,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price))')
       .order('created_at', { ascending: false });
     if (error) {
       toast(error.message || 'Could not load deliveries.', 'error');
@@ -119,6 +128,7 @@ export default function DasherDeliveries() {
         setTrackingStatus('Could not identify your dasher profile.');
         return;
       }
+      setDasherProfileId(dasher.id);
 
       let foreground = await Location.getForegroundPermissionsAsync();
       if (foreground.status !== 'granted' && foreground.canAskAgain) {
@@ -131,6 +141,7 @@ export default function DasherDeliveries() {
 
       const publish = async (position: Location.LocationObject) => {
         if (stopped) return;
+        setCurrentLocation({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         const { error } = await supabase.from('dasher_locations').upsert({
           dasher_id: dasher.id,
           latitude: position.coords.latitude,
@@ -190,6 +201,33 @@ export default function DasherDeliveries() {
     };
   }, [user?.id, activeIdsKey]);
 
+  useEffect(() => {
+    if (!dasherProfileId) return;
+    let active = true;
+    const loadOwnLocation = async () => {
+      const { data } = await supabase.from('dasher_locations')
+        .select('latitude,longitude')
+        .eq('dasher_id', dasherProfileId)
+        .maybeSingle();
+      if (active && data && typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+        setCurrentLocation({ latitude: data.latitude, longitude: data.longitude });
+      }
+    };
+    void loadOwnLocation();
+    const channel = supabase.channel('dasher-map-location-' + dasherProfileId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'dasher_locations', filter: 'dasher_id=eq.' + dasherProfileId }, (payload) => {
+        const next = payload.new as { latitude?: number; longitude?: number };
+        if (typeof next.latitude === 'number' && typeof next.longitude === 'number') {
+          setCurrentLocation({ latitude: next.latitude, longitude: next.longitude });
+        }
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [dasherProfileId]);
+
   return (
     <View style={styles.root}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]}>
@@ -216,7 +254,7 @@ export default function DasherDeliveries() {
         {available.map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin={pins[delivery.id] || ''} setPin={(value) => setPins((old) => ({ ...old, [delivery.id]: value }))} onAction={() => advance(delivery)} busy={busyId === delivery.id} />)}
 
         {active.length ? <Text style={styles.sectionTitle}>Your active deliveries</Text> : null}
-        {active.map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin={pins[delivery.id] || ''} setPin={(value) => setPins((old) => ({ ...old, [delivery.id]: value }))} onAction={() => advance(delivery)} busy={busyId === delivery.id} />)}
+        {active.map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin={pins[delivery.id] || ''} setPin={(value) => setPins((old) => ({ ...old, [delivery.id]: value }))} onAction={() => advance(delivery)} busy={busyId === delivery.id} currentLocation={currentLocation} />)}
 
         {completed.length ? <Text style={styles.sectionTitle}>Completed</Text> : null}
         {completed.slice(0, 8).map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin="" setPin={() => undefined} onAction={() => undefined} busy={false} />)}
@@ -225,16 +263,43 @@ export default function DasherDeliveries() {
   );
 }
 
-function DeliveryCard({ delivery, pin, setPin, onAction, busy }: { delivery: Delivery; pin: string; setPin: (value: string) => void; onAction: () => void; busy: boolean }) {
+function DeliveryCard({ delivery, pin, setPin, onAction, busy, currentLocation }: { delivery: Delivery; pin: string; setPin: (value: string) => void; onAction: () => void; busy: boolean; currentLocation?: DeliveryMapCoordinate | null }) {
   const order = delivery.orders;
   const action = nextAction[delivery.status];
   const isFinalPin = delivery.status === 'traveling_to_customer';
+  const pickupLocation = typeof delivery.pickup_latitude === 'number' && typeof delivery.pickup_longitude === 'number'
+    ? { latitude: delivery.pickup_latitude, longitude: delivery.pickup_longitude }
+    : typeof order?.stores?.latitude === 'number' && typeof order?.stores?.longitude === 'number'
+      ? { latitude: order.stores.latitude, longitude: order.stores.longitude }
+      : null;
+  const destination = typeof delivery.dropoff_latitude === 'number' && typeof delivery.dropoff_longitude === 'number'
+    ? { latitude: delivery.dropoff_latitude, longitude: delivery.dropoff_longitude }
+    : typeof order?.delivery_latitude === 'number' && typeof order?.delivery_longitude === 'number'
+      ? { latitude: order.delivery_latitude, longitude: order.delivery_longitude }
+      : null;
+  const routeTarget = ['accepted', 'traveling_to_pickup', 'arrived_at_pickup'].includes(delivery.status)
+    ? pickupLocation
+    : destination;
   const label: Record<string, string> = { offered: 'NEW REQUEST', accepted: 'ACCEPTED', traveling_to_pickup: 'TO PICKUP', arrived_at_pickup: 'AT STORE', picked_up: 'PICKED UP', traveling_to_customer: 'TO CUSTOMER', delivered: 'COMPLETED' };
   return (
     <View style={styles.deliveryCard}>
       <View style={styles.cardTop}><View style={styles.orderCopy}><Text style={styles.orderNumber}>{order?.order_number || 'Order'}</Text><Text style={styles.storeName}>{order?.stores?.name || 'Store'}</Text></View><View style={[styles.badge, delivery.status === 'offered' && styles.badgeNew]}><Text style={styles.badgeText}>{label[delivery.status] || delivery.status.toUpperCase()}</Text></View></View>
       <View style={styles.addressRow}><Icon name="pin" size={16} color={C.red} /><Text style={styles.address}>{[order?.delivery_address, order?.delivery_town, order?.delivery_city].filter(Boolean).join(', ')}</Text></View>
       <View style={styles.pickupRow}><Icon name="bag" size={15} color={C.muted} /><Text style={styles.pickupText}>Pickup: {order?.stores?.address || order?.stores?.name || 'Store location'}</Text></View>
+      {!['offered', 'delivered', 'cancelled'].includes(delivery.status) ? (
+        pickupLocation || destination || currentLocation ? (
+          <DeliveryMap
+            currentLocation={currentLocation}
+            pickupLocation={pickupLocation}
+            destination={destination}
+            routeFrom={currentLocation || undefined}
+            routeTo={currentLocation ? routeTarget : null}
+            height={210}
+          />
+        ) : (
+          <View style={styles.mapUnavailable}><Text style={styles.mapUnavailableText}>Map pins are missing. Ask the merchant/customer to save accurate coordinates before navigating.</Text></View>
+        )
+      ) : null}
       <View style={styles.rule} />
       {(order?.order_items || []).map((item, index) => <View key={index} style={styles.itemRow}><Text style={styles.itemText}>{item.quantity} × {item.name}</Text><Text style={styles.itemText}>{'$' + Number(item.unit_price * item.quantity).toFixed(2)}</Text></View>)}
       <View style={styles.totalRow}><Text style={styles.totalLabel}>Order total</Text><Text style={styles.total}>{'$' + Number(order?.total || 0).toFixed(2)}</Text></View>
@@ -275,6 +340,8 @@ const styles = StyleSheet.create({
   address: { color: C.ink2, fontSize: 12, lineHeight: 17, flex: 1 },
   pickupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   pickupText: { color: C.muted, fontSize: 11, lineHeight: 16, flex: 1 },
+  mapUnavailable: { backgroundColor: '#F1F3F5', borderRadius: 11, padding: 12 },
+  mapUnavailableText: { color: C.muted, fontSize: 10, lineHeight: 15 },
   rule: { height: 1, backgroundColor: C.line, marginVertical: 2 },
   itemRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   itemText: { color: C.ink2, fontSize: 11 },
