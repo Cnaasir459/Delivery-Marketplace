@@ -136,6 +136,7 @@ interface AppContextValue {
   signOut: () => void;
 
   placeOrder: (details: CheckoutDetails, payment: PaymentState) => Order | null;
+  clearCart: () => void;
   reorderLast: () => string | null;
 
   totalsFor: (restaurant?: Restaurant | null) => Totals;
@@ -519,6 +520,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [cart, requestConfirm, toast, user]
   );
+
+  const clearCart = useCallback(() => setCart(freshCart()), []);
 
   const removeCartItem = useCallback(
     (key: string) => {
