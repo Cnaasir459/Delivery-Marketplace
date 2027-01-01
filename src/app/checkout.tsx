@@ -156,7 +156,7 @@ export default function CheckoutScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/');
     setTimeout(() => openCart(), 60);
-  }, [closeOverlay, openCart]);
+  }, [closeOverlay, openCart, placingDemo]);
 
   const updateDetails = (key: DetailKey, value: string) => {
     setCo((prev) => {
