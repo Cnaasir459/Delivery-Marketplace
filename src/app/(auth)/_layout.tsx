@@ -33,6 +33,8 @@ export default function AuthLayout() {
             presentation: 'modal',
           }} 
         />
+        <Stack.Screen name="register" options={{ title: 'Create Account' }} />
+        <Stack.Screen name="register/[role]" options={{ title: 'Registration' }} />
         <Stack.Screen name="application-status" 
           options={{ 
             title: 'Application Status',

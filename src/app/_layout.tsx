@@ -16,6 +16,7 @@ import { View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
+import { Slot } from 'expo-router';
 import { AppProvider } from '../store/AppContext';
 import { ToastHost } from '../components/ToastHost';
 import { GlobalOverlays } from '../components/GlobalOverlays';
@@ -29,13 +30,9 @@ export default function RootLayout() {
       <AppProvider>
         <StatusBar style="dark" />
         <View style={{ flex: 1, backgroundColor: '#fff' }}>
-          {/* 
-            Expo Router automatically renders the appropriate nested layout
-            based on the current route. The role-based layouts handle
-            user authentication and role verification.
-          */}
-          <SplashGate />
+          <Slot />
         </View>
+        <SplashGate />
         <ToastHost />
         <GlobalOverlays />
       </AppProvider>

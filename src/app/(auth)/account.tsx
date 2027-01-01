@@ -4,38 +4,69 @@
  * Authentication screen for new and existing users.
  * Handles sign in and sign up for all user roles.
  */
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { useApp } from '../../store/AppContext';
+import { supabase } from '../../lib/supabase';
+import { roleDestination } from '../../lib/role-routing';
 import { C } from '../../theme';
 import { t } from '../../lib/i18n';
 
 export default function AccountScreen() {
-  const { user, language } = useApp();
+  const { user, hydrated, authReady, language } = useApp();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const lastDestination = useRef<string | null>(null);
 
-  const handleSignIn = async () => {
+  useEffect(() => {
+    let active = true;
+    if (!hydrated || !authReady) return;
+    if (!user) return;
+
+    const destination = roleDestination(user);
+    if (active && lastDestination.current !== destination) {
+      lastDestination.current = destination;
+      router.replace(destination as any);
+    }
+    return () => {
+      active = false;
+    };
+  }, [authReady, hydrated, user]);
+
+  const handleSubmit = async () => {
     setLoading(true);
     setError('');
-    // Sign in logic would go here
-    // On success, the onAuthStateChange in AppContext will redirect appropriately
-    setLoading(false);
+    setSuccess('');
+    try {
+      if (!email.trim() || password.length < 8) {
+        throw new Error('Enter a valid email and a password with at least 8 characters.');
+      }
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (authError) throw authError;
+    } catch (authError) {
+      setError(authError instanceof Error ? authError.message : 'Authentication failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // If user is already signed in, redirect to their app
-  if (user) {
-    if (user.role === 'customer') router.replace('/(customer)' as any);
-    else if (user.role === 'merchant') router.replace((user.applicationStatus === 'approved' ? '/(merchant)' : '/(auth)/application-status') as any);
-    else if (user.role === 'dasher') router.replace((user.applicationStatus === 'approved' ? '/(dasher)' : '/(auth)/application-status') as any);
-    else if (user.role === 'admin') router.replace('/(admin)' as any);
+  if (!hydrated || !authReady) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={C.red} />
+      </View>
+    );
   }
 
   return (
@@ -81,13 +112,26 @@ export default function AccountScreen() {
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
+          {success ? <Text style={styles.success}>{success}</Text> : null}
 
           <Button
             label={loading ? 'Signing in...' : 'Sign In'}
-            onPress={handleSignIn}
+            onPress={handleSubmit}
             disabled={loading}
             full
           />
+          <Pressable
+            onPress={() => {
+              setError('');
+              setSuccess('');
+              router.push('/(auth)/register');
+            }}
+            style={styles.switch}
+          >
+            <Text style={styles.switchText}>
+              New to SomaliDash? Create Account
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -96,6 +140,7 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bgSofter },
+  loading: { flex: 1, backgroundColor: C.bgSofter, alignItems: 'center', justifyContent: 'center' },
   content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   card: {
     backgroundColor: C.white,
@@ -130,4 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.bg,
   },
   error: { color: C.danger, fontSize: 13, marginTop: 6 },
+  success: { color: C.green, fontSize: 13, marginTop: 6, textAlign: 'center' },
+  switch: { marginTop: 18 },
+  switchText: { color: C.red, fontSize: 14, fontWeight: '700', textAlign: 'center' },
 });

@@ -35,6 +35,7 @@ import {
   type OrderDetails,
   type OrderItem,
 } from '../lib/tracking';
+import { resolveTrustedRole } from '../lib/role-routing';
 
 export interface User {
   name: string;
@@ -75,6 +76,7 @@ interface ConfirmOptions {
 
 interface AppContextValue {
   hydrated: boolean;
+  authReady: boolean;
   catalog: typeof CATALOG;
   location: LocationState;
   savedAddresses: SavedAddress[];
@@ -152,6 +154,7 @@ export function getProvider(id: string | null | undefined): Provider {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [location, setLocation] = useState<LocationState>(() => defaultLocation(CATALOG));
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -219,43 +222,61 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     const syncAuth = async () => {
-      const { data } = await supabase.auth.getSession();
-      const sessionUser = data.session?.user;
-      if (!alive || !sessionUser) return;
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name,email,phone,role')
-        .eq('id', sessionUser.id)
-        .maybeSingle();
-      const { data: accountState } = await supabase
-        .from('account_statuses')
-        .select('status')
-        .eq('user_id', sessionUser.id)
-        .maybeSingle();
-      const role = profile?.role || 'customer';
-      const applicationTable = role === 'merchant'
-        ? 'merchant_applications'
-        : role === 'dasher'
-          ? 'dasher_applications'
-          : null;
-      const { data: application } = applicationTable
-        ? await supabase.from(applicationTable).select('application_status').eq('user_id', sessionUser.id).maybeSingle()
-        : { data: null };
-      setUser({
-        id: sessionUser.id,
-        name: profile?.full_name || sessionUser.user_metadata?.full_name || sessionUser.phone || 'SomaliDash User',
-        email: profile?.email || sessionUser.email || '',
-        phone: profile?.phone || sessionUser.phone || '',
-        role,
-        accountStatus: accountState?.status || 'active',
-        applicationStatus: application?.application_status || null,
-      });
+      try {
+        const { data } = await supabase.auth.getSession();
+        const sessionUser = data.session?.user;
+        if (!alive) return;
+        if (!sessionUser) {
+          setUser(null);
+          setAuthReady(true);
+          return;
+        }
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('full_name,email,phone,role')
+          .eq('id', sessionUser.id)
+          .maybeSingle();
+        const { data: accountState } = await supabase
+          .from('account_statuses')
+          .select('status')
+          .eq('user_id', sessionUser.id)
+          .maybeSingle();
+        const role = profile?.role || null;
+        const [{ data: merchantApplication }, { data: dasherApplication }] = await Promise.all([
+          supabase.from('merchant_applications').select('application_status').eq('user_id', sessionUser.id).maybeSingle(),
+          supabase.from('dasher_applications').select('application_status').eq('user_id', sessionUser.id).maybeSingle(),
+        ]);
+        const application = role === 'merchant'
+          ? merchantApplication
+          : role === 'dasher'
+            ? dasherApplication
+            : merchantApplication || dasherApplication;
+        const effectiveRole = resolveTrustedRole(role);
+        if (!effectiveRole) {
+          setUser(null);
+          return;
+        }
+        if (!alive) return;
+        setUser({
+          id: sessionUser.id,
+          name: profile?.full_name || sessionUser.user_metadata?.full_name || sessionUser.phone || 'SomaliDash User',
+          email: profile?.email || sessionUser.email || '',
+          phone: profile?.phone || sessionUser.phone || '',
+          role: effectiveRole,
+          accountStatus: accountState?.status || 'active',
+          applicationStatus: application?.application_status || null,
+        });
+      } finally {
+        if (alive) setAuthReady(true);
+      }
     };
     void syncAuth();
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
       if (!session?.user) {
         setUser(null);
+        setAuthReady(true);
         return;
       }
       void syncAuth();
@@ -693,6 +714,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       hydrated,
+      authReady,
       catalog: CATALOG,
       location,
       savedAddresses,
@@ -743,6 +765,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       hydrated,
+      authReady,
       location,
       savedAddresses,
       user,

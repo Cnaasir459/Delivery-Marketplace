@@ -39,7 +39,6 @@ export default function MerchantLayout() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <Header />
       <Stack
         screenOptions={{
           headerShown: false,

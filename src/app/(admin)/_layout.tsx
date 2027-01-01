@@ -36,7 +36,6 @@ export default function AdminLayout() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <Header />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -52,6 +51,7 @@ export default function AdminLayout() {
         <Stack.Screen name="dashers" />
         <Stack.Screen name="dashers/[id]" options={{ title: 'Dasher Profile' }} />
         <Stack.Screen name="applications" options={{ title: 'Applications' }} />
+        <Stack.Screen name="dasher-applications" options={{ title: 'Dasher Applications' }} />
         <Stack.Screen name="orders" options={{ title: 'Orders' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order Details' }} />
         <Stack.Screen name="reports" options={{ title: 'Reports' }} />

@@ -172,8 +172,6 @@ begin
     update public.profiles set role = application_type::public.app_role where id = target_user;
   elsif next_status = 'suspended' then
     update public.profiles set is_active = false where id = target_user;
-  elsif next_status = 'rejected' then
-    update public.profiles set role = 'customer' where id = target_user;
   end if;
 
   insert into public.admin_audit_logs (admin_user_id, action, target_user_id, target_resource, details)

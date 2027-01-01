@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import { View, StyleSheet, Text, ScrollView, Pressable } from 'react-native';
+import { router } from 'expo-router';
 import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
 import { Header } from '../../components/Header';
@@ -73,7 +74,7 @@ export default function AdminOverview() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Applications</Text>
           <View style={styles.card}>
-            <Pressable style={styles.applicationItem}>
+            <Pressable style={styles.applicationItem} onPress={() => router.push('/(admin)/dasher-applications')}>
               <View style={styles.appHeader}>
                 <Text style={styles.appTitle}>Merchant Applications</Text>
                 <Text style={styles.appCount}>12 pending</Text>
