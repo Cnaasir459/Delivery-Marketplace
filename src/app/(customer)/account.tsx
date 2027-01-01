@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,8 @@ export default function CustomerAccountScreen() {
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
+
+  useEffect(() => { if (user?.phone) setPhone(user.phone); }, [user?.phone]);
 
   const handleSignOut = () => {
     signOut();
