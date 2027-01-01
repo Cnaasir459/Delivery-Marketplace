@@ -79,6 +79,7 @@ export function DeliveryMap({
   const [routeSummary, setRouteSummary] = useState<{ distance: number; duration: number } | null>(null);
   const [routeMessage, setRouteMessage] = useState('');
   const requestSequence = useRef(0);
+  const cameraRef = useRef<any>(null);
   const lastRequested = useRef<{ origin: DeliveryMapCoordinate; target: DeliveryMapCoordinate } | null>(null);
 
   const validCurrent = isValidCoordinate(currentLocation) ? currentLocation : null;
@@ -100,6 +101,7 @@ export function DeliveryMap({
 
   useEffect(() => {
     if (!origin || !target) {
+      requestSequence.current += 1;
       setRouteGeometry(null);
       setRouteSummary(null);
       setRouteMessage('');
@@ -168,6 +170,13 @@ export function DeliveryMap({
       });
   }, [origin?.latitude, origin?.longitude, target?.latitude, target?.longitude]);
 
+  useEffect(() => {
+    cameraRef.current?.easeTo({
+      center: [center.longitude, center.latitude],
+      duration: 450,
+    });
+  }, [center.latitude, center.longitude]);
+
   const routeFeature = useMemo(() => {
     if (!routeGeometry) return null;
     return {
@@ -179,8 +188,8 @@ export function DeliveryMap({
 
   return (
     <View style={[styles.container, { height }]}>
-      <Map mapStyle={MAP_STYLE} style={StyleSheet.absoluteFill}>
-        <Camera initialViewState={{ center: [center.longitude, center.latitude], zoom: 13 }} />
+      <Map mapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} androidView="texture">
+        <Camera ref={cameraRef} initialViewState={{ center: [center.longitude, center.latitude], zoom: 13 }} />
         {routeFeature ? (
           <GeoJSONSource id="delivery-route" data={routeFeature}>
             <Layer
