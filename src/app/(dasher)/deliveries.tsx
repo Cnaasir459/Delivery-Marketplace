@@ -92,17 +92,22 @@ export default function DasherDeliveries() {
   const completed = deliveries.filter((d) => d.status === 'delivered');
   const activeIdsKey = active.map((delivery) => delivery.id).sort().join(',');
 
-  // Share location only while this dasher has an active delivery and this screen is mounted.
+  // Track only while an assigned delivery is active. Background updates continue
+  // after the Deliveries screen is left, until the final active delivery ends.
   useEffect(() => {
-    if (!user?.id || !activeIdsKey) {
-      setTrackingStatus('');
-      return;
-    }
-
+    if (!user?.id) return;
     let stopped = false;
-    let subscription: Location.LocationSubscription | null = null;
+    let foregroundSubscription: Location.LocationSubscription | null = null;
 
     const startTracking = async () => {
+      if (!activeIdsKey) {
+        if (await Location.hasStartedLocationUpdatesAsync(DASHER_LOCATION_TASK)) {
+          await Location.stopLocationUpdatesAsync(DASHER_LOCATION_TASK);
+        }
+        setTrackingStatus('');
+        return;
+      }
+
       setTrackingStatus('Requesting location permission…');
       const { data: dasher, error: dasherError } = await supabase
         .from('dasher_profiles')
@@ -114,12 +119,12 @@ export default function DasherDeliveries() {
         return;
       }
 
-      let permission = await Location.getForegroundPermissionsAsync();
-      if (permission.status !== 'granted' && permission.canAskAgain) {
-        permission = await Location.requestForegroundPermissionsAsync();
+      let foreground = await Location.getForegroundPermissionsAsync();
+      if (foreground.status !== 'granted' && foreground.canAskAgain) {
+        foreground = await Location.requestForegroundPermissionsAsync();
       }
-      if (permission.status !== 'granted') {
-        setTrackingStatus('Location permission is off. Enable it to share your live position with the customer.');
+      if (foreground.status !== 'granted') {
+        setTrackingStatus('Location permission is required to share your position during a delivery.');
         return;
       }
 
@@ -133,30 +138,54 @@ export default function DasherDeliveries() {
           speed: position.coords.speed,
           updated_at: new Date().toISOString(),
         }, { onConflict: 'dasher_id' });
-        if (error) {
-          setTrackingStatus('Could not update live location: ' + error.message);
-        } else {
-          setTrackingStatus('Live location sharing is active for your delivery.');
-        }
+        if (error) setTrackingStatus('Could not update live location: ' + error.message);
       };
 
-      const initialPosition = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await publish(initialPosition);
-      if (stopped) return;
-      subscription = await Location.watchPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-        timeInterval: 5000,
-        distanceInterval: 10,
-      }, (position) => { void publish(position); });
+      try {
+        let background = await Location.getBackgroundPermissionsAsync();
+        if (background.status !== 'granted' && background.canAskAgain) {
+          background = await Location.requestBackgroundPermissionsAsync();
+        }
+
+        const initialPosition = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        await publish(initialPosition);
+        if (stopped) return;
+
+        if (background.status === 'granted') {
+          const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(DASHER_LOCATION_TASK);
+          if (!alreadyStarted) {
+            await Location.startLocationUpdatesAsync(DASHER_LOCATION_TASK, {
+              accuracy: Location.Accuracy.Balanced,
+              timeInterval: 10000,
+              distanceInterval: 15,
+              pausesUpdatesAutomatically: false,
+              showsBackgroundLocationIndicator: true,
+              activityType: Location.ActivityType.AutomotiveNavigation,
+              foregroundService: {
+                notificationTitle: 'SomaliDash delivery tracking',
+                notificationBody: 'Your live location is shared with the customer during this active delivery.',
+                killServiceOnDestroy: false,
+              },
+            });
+          }
+          setTrackingStatus('Live tracking is active, including while the app is in the background.');
+        } else {
+          foregroundSubscription = await Location.watchPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          }, (position) => { void publish(position); });
+          setTrackingStatus('Live tracking is active while SomaliDash is open. Allow Always location access for background tracking.');
+        }
+      } catch (trackingError) {
+        if (!stopped) setTrackingStatus('Live location unavailable: ' + String(trackingError));
+      }
     };
 
-    void startTracking().catch((trackingError) => {
-      if (!stopped) setTrackingStatus('Live location unavailable: ' + String(trackingError));
-    });
-
+    void startTracking();
     return () => {
       stopped = true;
-      subscription?.remove();
+      foregroundSubscription?.remove();
     };
   }, [user?.id, activeIdsKey]);
 
