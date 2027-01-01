@@ -32,20 +32,8 @@ export function LocationSheet() {
   const selectCity = (id: string) => {
     setCityId(id);
     setTownId('');
-    const selected = catalog.CITIES.find((item) => item.id === id);
-    if (!selected) return;
-    applyLocation({
-      mode,
-      cityId: selected.id,
-      city: selected.name,
-      town: '',
-      townId: '',
-      state: selected.state,
-      zip: selected.zip,
-      address: mode === 'delivery' ? selected.name : '',
-      apt: '',
-      label: '',
-    });
+    // Keep the sheet open so the customer can choose a town or district
+    // before confirming the new browsing location.
   };
 
   const confirmCity = () => {
