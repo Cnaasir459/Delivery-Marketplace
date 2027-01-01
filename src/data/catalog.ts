@@ -7462,6 +7462,32 @@ export const CATALOG: Catalog = {
      ]
     }
    ]
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000501",
+   "name": "SomaliDash Demo Kitchen",
+   "cuisine": "somali",
+   "cityId": "mgq",
+   "rating": 4.8,
+   "reviews": 24,
+   "distance": 1.2,
+   "fee": 125,
+   "etaMin": 20,
+   "etaMax": 35,
+   "price": "$",
+   "offer": null,
+   "dashPass": false,
+   "address": "Maka Al Mukarama Road, Hodan, Mogadishu",
+   "menu": [
+    {
+     "name": "Popular",
+     "items": [
+      { "id": "00000000-0000-4000-8000-000000000511", "name": "Bariis Iskukaris", "desc": "Somali spiced rice served with tender meat and vegetables.", "price": 650, "emoji": "🍛", "popular": true },
+      { "id": "00000000-0000-4000-8000-000000000512", "name": "Chicken Suqaar", "desc": "Pan-cooked chicken with onions, peppers and Somali spices.", "price": 575, "emoji": "🍗", "popular": true },
+      { "id": "00000000-0000-4000-8000-000000000513", "name": "Canjeero", "desc": "Fresh Somali canjeero served with a side of honey.", "price": 250, "emoji": "🫓" }
+     ]
+    }
+   ]
   }
  ]
 };
