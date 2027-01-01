@@ -53,7 +53,7 @@ export function LocationSheet() {
     const selected = catalog.CITIES.find((item) => item.id === cityId);
     if (!selected) return;
     const town = towns.find((item) => item.id === townId);
-    applyLocation({
+    commitLocation({
       mode,
       cityId: selected.id,
       city: selected.name,
@@ -85,7 +85,7 @@ export function LocationSheet() {
 
   const pickTyped = () => {
     const c = currentCity(catalog, { cityId });
-    applyLocation({
+    commitLocation({
       mode: 'delivery',
       cityId: c.id,
       address: query.trim(),
@@ -119,7 +119,7 @@ export function LocationSheet() {
       zip: selected.zip,
       cityId: selected.id,
     });
-    applyLocation({
+    commitLocation({
       mode: 'delivery',
       cityId: selected.id,
       city: selected.name,
@@ -225,8 +225,8 @@ export function LocationSheet() {
                       testID={'loc-saved-' + a.id}
                       accessibilityRole="button"
                       onPress={() => {
-                        if (loc) applyLocation(loc);
-                        else applyLocation({
+                        if (loc) commitLocation(loc);
+                        else commitLocation({
                           mode: 'delivery',
                           cityId: a.cityId,
                           city: a.city,
@@ -283,7 +283,7 @@ export function LocationSheet() {
                       accessibilityRole="button"
                       onPress={() => {
                         const loc = locationFromSuggestion(catalog, idx);
-                        if (loc) applyLocation(loc);
+                        if (loc) commitLocation(loc);
                       }}
                       style={({ pressed }) => [styles.suggestItem, pressed && { opacity: 0.75 }]}
                     >
