@@ -71,8 +71,9 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       setMessage('Please confirm that these are your documents and agree to verification.');
       return;
     }
-    const frontPath = frontUri ? null : paths.front_path;
-    const backPath = backUri ? null : paths.back_path;
+    const sameType = paths.type === documentType;
+    const frontPath = frontUri ? null : sameType ? paths.front_path : undefined;
+    const backPath = backUri ? null : sameType ? paths.back_path : undefined;
     if (!frontUri && !frontPath) {
       setMessage('Add the front of your national ID or the photo page of your passport.');
       return;
