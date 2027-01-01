@@ -131,8 +131,8 @@ function DeliveryCard({ delivery, pin, setPin, onAction, busy }: { delivery: Del
   return (
     <View style={styles.deliveryCard}>
       <View style={styles.cardTop}><View style={styles.orderCopy}><Text style={styles.orderNumber}>{order?.order_number || 'Order'}</Text><Text style={styles.storeName}>{order?.stores?.name || 'Store'}</Text></View><View style={[styles.badge, delivery.status === 'offered' && styles.badgeNew]}><Text style={styles.badgeText}>{label[delivery.status] || delivery.status.toUpperCase()}</Text></View></View>
-      <View style={styles.addressRow}><Icon name="map-pin" size={16} color={C.red} /><Text style={styles.address}>{[order?.delivery_address, order?.delivery_town, order?.delivery_city].filter(Boolean).join(', ')}</Text></View>
-      <View style={styles.pickupRow}><Icon name="store" size={15} color={C.muted} /><Text style={styles.pickupText}>Pickup: {order?.stores?.address || order?.stores?.name || 'Store location'}</Text></View>
+      <View style={styles.addressRow}><Icon name="pin" size={16} color={C.red} /><Text style={styles.address}>{[order?.delivery_address, order?.delivery_town, order?.delivery_city].filter(Boolean).join(', ')}</Text></View>
+      <View style={styles.pickupRow}><Icon name="bag" size={15} color={C.muted} /><Text style={styles.pickupText}>Pickup: {order?.stores?.address || order?.stores?.name || 'Store location'}</Text></View>
       <View style={styles.rule} />
       {(order?.order_items || []).map((item, index) => <View key={index} style={styles.itemRow}><Text style={styles.itemText}>{item.quantity} × {item.name}</Text><Text style={styles.itemText}>{'$' + Number(item.unit_price * item.quantity).toFixed(2)}</Text></View>)}
       <View style={styles.totalRow}><Text style={styles.totalLabel}>Order total</Text><Text style={styles.total}>{'$' + Number(order?.total || 0).toFixed(2)}</Text></View>
