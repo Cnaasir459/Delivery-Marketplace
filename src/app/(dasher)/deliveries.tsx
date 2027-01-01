@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import * as Location from 'expo-location';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
@@ -39,6 +40,7 @@ export default function DasherDeliveries() {
   const [pins, setPins] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
+  const [trackingStatus, setTrackingStatus] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('deliveries')
@@ -88,6 +90,75 @@ export default function DasherDeliveries() {
   const active = deliveries.filter((d) => !['offered', 'delivered', 'cancelled'].includes(d.status));
   const available = deliveries.filter((d) => d.status === 'offered');
   const completed = deliveries.filter((d) => d.status === 'delivered');
+  const activeIdsKey = active.map((delivery) => delivery.id).sort().join(',');
+
+  // Share location only while this dasher has an active delivery and this screen is mounted.
+  useEffect(() => {
+    if (!user?.id || !activeIdsKey) {
+      setTrackingStatus('');
+      return;
+    }
+
+    let stopped = false;
+    let subscription: Location.LocationSubscription | null = null;
+
+    const startTracking = async () => {
+      setTrackingStatus('Requesting location permission…');
+      const { data: dasher, error: dasherError } = await supabase
+        .from('dasher_profiles')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (dasherError || !dasher?.id) {
+        setTrackingStatus('Could not identify your dasher profile.');
+        return;
+      }
+
+      let permission = await Location.getForegroundPermissionsAsync();
+      if (permission.status !== 'granted' && permission.canAskAgain) {
+        permission = await Location.requestForegroundPermissionsAsync();
+      }
+      if (permission.status !== 'granted') {
+        setTrackingStatus('Location permission is off. Enable it to share your live position with the customer.');
+        return;
+      }
+
+      const publish = async (position: Location.LocationObject) => {
+        if (stopped) return;
+        const { error } = await supabase.from('dasher_locations').upsert({
+          dasher_id: dasher.id,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          heading: position.coords.heading,
+          speed: position.coords.speed,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'dasher_id' });
+        if (error) {
+          setTrackingStatus('Could not update live location: ' + error.message);
+        } else {
+          setTrackingStatus('Live location sharing is active for your delivery.');
+        }
+      };
+
+      const initialPosition = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      await publish(initialPosition);
+      if (stopped) return;
+      subscription = await Location.watchPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 5000,
+        distanceInterval: 10,
+      }, (position) => { void publish(position); });
+    };
+
+    void startTracking().catch((trackingError) => {
+      if (!stopped) setTrackingStatus('Live location unavailable: ' + String(trackingError));
+    });
+
+    return () => {
+      stopped = true;
+      subscription?.remove();
+    };
+  }, [user?.id, activeIdsKey]);
 
   return (
     <View style={styles.root}>
@@ -96,6 +167,7 @@ export default function DasherDeliveries() {
           <Text style={styles.eyebrow}>SOMALIDASH / DASHER</Text>
           <Text style={styles.title}>Deliveries</Text>
           <Text style={styles.subtitle}>Live requests from customers in your delivery area.</Text>
+          {trackingStatus ? <Text style={styles.trackingStatus}>{trackingStatus}</Text> : null}
         </View>
 
         <View style={styles.stats}>
@@ -150,6 +222,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: C.red, fontSize: 9, fontWeight: '900', letterSpacing: 1.3 },
   title: { color: '#1D2026', fontSize: 28, fontWeight: '900', marginTop: 5 },
   subtitle: { color: '#818995', fontSize: 12, lineHeight: 18, marginTop: 5 },
+  trackingStatus: { color: C.green, fontSize: 10, lineHeight: 15, marginTop: 6, fontWeight: '700' },
   stats: { flexDirection: 'row', gap: 9, marginBottom: 5 },
   stat: { flex: 1, backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12 },
   statNumber: { color: C.ink, fontSize: 21, fontWeight: '900' },
