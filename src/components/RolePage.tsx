@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
 import { Icon } from './Icon';
@@ -29,7 +29,7 @@ const descriptionFor = (value: string) => {
   return 'A focused workspace for reviewing and managing this part of SomaliDash.';
 };
 
-export function RolePage({ title, subtitle, sections }: { title: string; subtitle: string; sections: string[] }) {
+export function RolePage({ title, subtitle, sections, onSignOut }: { title: string; subtitle: string; sections: string[]; onSignOut?: () => void }) {
   const insets = useSafeAreaInsets();
   const lowerTitle = title.toLowerCase();
   const isDasher = lowerTitle.includes('deliver') || lowerTitle.includes('earning') || lowerTitle.includes('dasher') || lowerTitle.includes('profile');
@@ -86,6 +86,12 @@ export function RolePage({ title, subtitle, sections }: { title: string; subtitl
           <View style={styles.noteIcon}><Icon name="info" size={17} color="#6C7480" /></View>
           <Text style={styles.noteText}>This page shows the available workspace areas. Live records and actions appear only where the corresponding backend workflow is connected.</Text>
         </View>
+        {onSignOut ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Log out" onPress={onSignOut} style={styles.signOutButton}>
+            <Icon name="logout" size={18} color="#C43B35" />
+            <Text style={styles.signOutText}>Log Out</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -127,4 +133,6 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, backgroundColor: '#EEF0F3', borderRadius: 14, padding: 12, marginTop: 18 },
   noteIcon: { width: 25, height: 25, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   noteText: { color: '#68717D', fontSize: 10, lineHeight: 15, flex: 1 },
+  signOutButton: { minHeight: 52, marginTop: 18, borderRadius: 14, borderWidth: 1, borderColor: '#F0C9C6', backgroundColor: '#FFF7F6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
+  signOutText: { color: '#C43B35', fontSize: 14, fontWeight: '800' },
 });
