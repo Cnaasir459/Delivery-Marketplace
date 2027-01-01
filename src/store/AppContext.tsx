@@ -55,7 +55,7 @@ export interface Toast {
 }
 
 export type Overlay =
-  | { type: 'location' }
+  | { type: 'location'; purpose?: 'delivery' | 'browse' }
   | { type: 'cart' }
   | { type: 'item'; restaurantId: string; itemId: string }
   | null;
@@ -80,6 +80,7 @@ interface AppContextValue {
   authReady: boolean;
   catalog: typeof CATALOG;
   location: LocationState;
+  browseLocation: LocationState;
   savedAddresses: SavedAddress[];
   user: User | null;
   favorites: string[];
@@ -104,6 +105,7 @@ interface AppContextValue {
   resetFilters: () => void;
 
   openLocation: () => void;
+  openBrowseLocation: () => void;
   openCart: () => void;
   openItem: (restaurantId: string, itemId: string) => void;
   closeOverlay: () => void;
@@ -112,6 +114,7 @@ interface AppContextValue {
   resolveConfirm: (yes: boolean) => void;
 
   applyLocation: (loc: LocationState) => void;
+  applyBrowseLocation: (loc: LocationState) => void;
   refreshLocation: () => void;
   saveAddress: (address: Omit<SavedAddress, 'id'>) => void;
   pickCity: (cityId: string, mode?: 'delivery' | 'pickup') => void;
@@ -158,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [location, setLocation] = useState<LocationState>(() => defaultLocation(CATALOG));
+  const [browseLocation, setBrowseLocation] = useState<LocationState>(() => defaultLocation(CATALOG));
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -180,7 +184,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let alive = true;
     loadPersisted().then((raw) => {
       if (!alive) return;
-      setLocation(normalizeLocation(raw.location, CATALOG));
+      const restoredLocation = normalizeLocation(raw.location, CATALOG);
+      setLocation(restoredLocation);
+      setBrowseLocation(normalizeLocation(raw.browseLocation || raw.location, CATALOG));
       if (Array.isArray(raw.savedAddresses)) {
         setSavedAddresses(raw.savedAddresses.filter((item): item is SavedAddress => {
           if (!item || typeof item !== 'object') return false;
@@ -296,6 +302,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (hydrated) void persist('location', location);
   }, [hydrated, location]);
   useEffect(() => {
+    if (hydrated) void persist('browseLocation', browseLocation);
+  }, [hydrated, browseLocation]);
+  useEffect(() => {
     if (hydrated) void persist('savedAddresses', savedAddresses);
   }, [hydrated, savedAddresses]);
   useEffect(() => {
@@ -345,7 +354,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /* -------------------------------- Overlays -------------------------------- */
-  const openLocation = useCallback(() => setOverlay({ type: 'location' }), []);
+  const openLocation = useCallback(() => setOverlay({ type: 'location', purpose: 'delivery' }), []);
+  const openBrowseLocation = useCallback(() => setOverlay({ type: 'location', purpose: 'browse' }), []);
   const openCart = useCallback(() => setOverlay({ type: 'cart' }), []);
   const openItem = useCallback((restaurantId: string, itemId: string) => setOverlay({ type: 'item', restaurantId, itemId }), []);
   const closeOverlay = useCallback(() => setOverlay(null), []);
@@ -372,6 +382,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (loc: LocationState) => {
       const next = normalizeLocation(loc, CATALOG);
       setLocation(next);
+      setBrowseLocation(next);
       setHeroHiddenState(true);
       setOverlay(null);
       setConfirm(null);
@@ -384,6 +395,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [toast]
   );
+
+  const applyBrowseLocation = useCallback((loc: LocationState) => {
+    setBrowseLocation(normalizeLocation(loc, CATALOG));
+    setOverlay(null);
+    setConfirm(null);
+  }, []);
 
   const detectCurrentLocation = useCallback(async () => {
     const permission = await ExpoLocation.requestForegroundPermissionsAsync();
@@ -723,6 +740,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       authReady,
       catalog: CATALOG,
       location,
+      browseLocation,
       savedAddresses,
       user,
       favorites,
@@ -745,12 +763,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleFilter,
       resetFilters,
       openLocation,
+      openBrowseLocation,
       openCart,
       openItem,
       closeOverlay,
       requestConfirm,
       resolveConfirm,
       applyLocation,
+      applyBrowseLocation,
       refreshLocation,
       saveAddress: saveAddressAction,
       pickCity,
@@ -774,6 +794,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hydrated,
       authReady,
       location,
+      browseLocation,
       savedAddresses,
       user,
       favorites,
@@ -796,12 +817,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleFilter,
       resetFilters,
       openLocation,
+      openBrowseLocation,
       openCart,
       openItem,
       closeOverlay,
       requestConfirm,
       resolveConfirm,
       applyLocation,
+      applyBrowseLocation,
       refreshLocation,
       saveAddressAction,
       pickCity,
