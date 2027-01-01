@@ -38,13 +38,13 @@ export default function MarketplaceStoreScreen() {
         <View style={styles.state}><ActivityIndicator color={C.red} /><Text style={styles.stateText}>{language === 'so' ? 'Waa la soo rarayaa…' : 'Loading store…'}</Text></View>
       ) : error ? (
         <View style={styles.state}>
-          <Icon name="wifi-off" size={26} color={C.muted} />
+          <Icon name="phone" size={26} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Xogta lama heli karo' : 'Store unavailable'}</Text>
           <Pressable onPress={load} style={styles.retry}><Text style={styles.retryText}>{language === 'so' ? 'Isku day' : 'Try again'}</Text></Pressable>
         </View>
       ) : !store ? (
         <View style={styles.state}>
-          <Icon name="store" size={28} color={C.muted} />
+          <Icon name="bag" size={28} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Dukaan lama helin' : 'Store not found'}</Text>
         </View>
       ) : (
@@ -61,7 +61,7 @@ export default function MarketplaceStoreScreen() {
             <Text style={styles.description}>{store.description || store.address}</Text>
             <View style={styles.metaRow}>
               <View style={styles.meta}><Icon name="pin" size={14} color={C.muted} /><Text style={styles.metaText}>{store.address}, {store.city}</Text></View>
-              <View style={styles.meta}><Icon name="truck" size={14} color={C.muted} /><Text style={styles.metaText}>$ {Number(store.delivery_fee || 0).toFixed(2)} delivery</Text></View>
+              <View style={styles.meta}><Icon name="scooter" size={14} color={C.muted} /><Text style={styles.metaText}>$ {Number(store.delivery_fee || 0).toFixed(2)} delivery</Text></View>
             </View>
           </View>
 
@@ -96,7 +96,7 @@ export default function MarketplaceStoreScreen() {
             </View>
           )) : (
             <View style={styles.emptyProducts}>
-              <Icon name="package" size={25} color={C.muted} />
+              <Icon name="bag" size={25} color={C.muted} />
               <Text style={styles.emptyTitle}>{language === 'so' ? 'Alaab wali lama darin' : 'No products listed yet'}</Text>
               <Text style={styles.stateText}>{language === 'so' ? 'Dukaankani wali alaab ma soo gelin.' : 'This merchant has not published products yet.'}</Text>
             </View>

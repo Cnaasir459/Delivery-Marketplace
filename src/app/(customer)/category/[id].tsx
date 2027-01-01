@@ -61,7 +61,7 @@ export default function MarketplaceCategoryScreen() {
         <View style={styles.state}><ActivityIndicator color={C.red} /><Text style={styles.stateText}>{language === 'so' ? 'Waa la soo rarayaa…' : 'Loading stores…'}</Text></View>
       ) : error ? (
         <View style={styles.empty}>
-          <Icon name="wifi-off" size={27} color={C.muted} />
+          <Icon name="phone" size={27} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Xogta lama heli karo' : 'Marketplace unavailable'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Fadlan mar kale isku day.' : 'We could not load stores right now. Check your connection and retry.'}</Text>
           <Pressable onPress={load} style={styles.retry}><Text style={styles.retryText}>{language === 'so' ? 'Isku day' : 'Try again'}</Text></Pressable>

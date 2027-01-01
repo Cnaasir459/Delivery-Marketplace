@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 
 export const DEMO_STORE_ID = '00000000-0000-4000-8000-000000000501';
+const HIDDEN_CUSTOMER_CATEGORIES = new Set(['pharmacy', 'hardware']);
 
 export type MarketplaceCategory = {
   id: string;
@@ -70,13 +71,13 @@ export async function loadMarketplace(city: string): Promise<{
   const stores = ((storeResult.data || []) as unknown as MarketplaceStore[]).map((store) => ({
     ...store,
     menu_items: [...(store.menu_items || [])]
-      .filter((item) => item.is_available)
+      .filter((item) => item.is_available && !HIDDEN_CUSTOMER_CATEGORIES.has(item.category_id || ''))
       .sort((a, b) => a.sort_order - b.sort_order),
   }));
 
   return {
     // Pharmacy listings stay hidden until the marketplace has an approved OTC-only product policy.
-    categories: ((categoryResult.data || []) as MarketplaceCategory[]).filter((category) => category.id !== 'pharmacy'),
+    categories: ((categoryResult.data || []) as MarketplaceCategory[]).filter((category) => !HIDDEN_CUSTOMER_CATEGORIES.has(category.id)),
     stores,
   };
 }
@@ -94,7 +95,9 @@ export async function loadMarketplaceStore(id: string): Promise<MarketplaceStore
   const store = data as unknown as MarketplaceStore;
   return {
     ...store,
-    menu_items: [...(store.menu_items || [])].sort((a, b) => a.sort_order - b.sort_order),
+    menu_items: [...(store.menu_items || [])]
+      .filter((item) => !HIDDEN_CUSTOMER_CATEGORIES.has(item.category_id || ''))
+      .sort((a, b) => a.sort_order - b.sort_order),
   };
 }
 
