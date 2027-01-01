@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
+import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthorizeStep } from '../components/checkout/AuthorizeStep';
 import { DetailsStep } from '../components/checkout/DetailsStep';
@@ -224,6 +225,21 @@ export default function CheckoutScreen() {
       if (isDemoStore) {
         if (placingDemo) return;
         setPlacingDemo(true);
+        let deliveryCoordinates: { latitude: number; longitude: number } | null = null;
+        try {
+          let permission = await Location.getForegroundPermissionsAsync();
+          if (permission.status !== 'granted' && permission.canAskAgain) {
+            permission = await Location.requestForegroundPermissionsAsync();
+          }
+          if (permission.status === 'granted') {
+            const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+            deliveryCoordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          } else {
+            toast('Location permission is off. Your order can still be placed, but live map tracking may not show your delivery address.', 'error');
+          }
+        } catch (locationError) {
+          console.warn('Could not read customer delivery coordinates:', locationError);
+        }
         const { data, error } = await supabase.rpc('create_customer_order', {
           p_store_id: cart.restaurantId,
           p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
