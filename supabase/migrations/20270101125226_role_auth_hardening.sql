@@ -52,7 +52,7 @@ create table if not exists public.admin_audit_logs (
 );
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   insert into public.profiles (id, full_name, email, phone, role)
   values (

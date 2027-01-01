@@ -17,7 +17,7 @@ for select using (
 );
 
 create or replace function public.create_delivery_pin()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   insert into public.delivery_pins (delivery_id, pin)
   values (
