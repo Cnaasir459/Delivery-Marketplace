@@ -38,7 +38,9 @@ function endRequest() {
 
 export function subscribeToNetworkLoading(listener: Listener) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function getNetworkLoadingVisible() {
