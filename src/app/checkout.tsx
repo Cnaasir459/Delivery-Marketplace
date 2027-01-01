@@ -38,6 +38,7 @@ import {
 } from '../lib/payment';
 import { maskPhone, phoneForProvider } from '../lib/phone';
 import { useApp } from '../store/AppContext';
+import { supabase } from '../lib/supabase';
 import { C } from '../theme';
 
 type DetailKey = keyof CheckoutDetails;
@@ -59,6 +60,7 @@ export default function CheckoutScreen() {
     user,
     totalsFor,
     placeOrder,
+    clearCart,
     toast,
     closeOverlay,
     openCart,
@@ -68,6 +70,8 @@ export default function CheckoutScreen() {
   const wide = width >= 980;
 
   const [co, setCo] = useState<CheckoutState | null>(null);
+  const [placingDemo, setPlacingDemo] = useState(false);
+  const isDemoStore = cart.restaurantId === '00000000-0000-4000-8000-000000000501';
   const coRef = useRef<CheckoutState | null>(null);
   coRef.current = co;
   const placeOrderRef = useRef(placeOrder);
@@ -86,9 +90,11 @@ export default function CheckoutScreen() {
   useEffect(() => {
     if (!hydrated || co || doneRef.current) return;
     if (!hasCart) return;
-    setCo(buildCheckout(user ? user.name : '', location));
+    const initial = buildCheckout(user ? user.name : '', location);
+    initial.details.phone = user?.phone || '';
+    setCo(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, hasCart, co]);
+  }, [hydrated, hasCart, co, user, location]);
 
   // No cart (or unknown restaurant) → back to the feed, unless we just placed the order.
   useEffect(() => {
@@ -129,11 +135,11 @@ export default function CheckoutScreen() {
   }, [co]);
 
   const step = co ? co.step : 1;
-  const busy = step === 3 && !!co && (co.payment.phase === 'verifying' || co.payment.phase === 'verified');
+  const busy = placingDemo || (step === 3 && !!co && (co.payment.phase === 'verifying' || co.payment.phase === 'verified'));
 
   const goBack = useCallback(() => {
     const cur = coRef.current;
-    if (!cur || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
+    if (!cur || placingDemo || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
     if (cur.step > 1) {
       setCo({
         ...cur,
@@ -202,7 +208,7 @@ export default function CheckoutScreen() {
     }
   };
 
-  const next = () => {
+  const next = async () => {
     const cur = coRef.current;
     if (!cur || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
     if (cur.step === 1) {
@@ -211,6 +217,33 @@ export default function CheckoutScreen() {
       if (Object.keys(e).length) {
         setCo({ ...cur, errors: e });
         toast('Please fix the highlighted fields.', 'error');
+        return;
+      }
+      if (isDemoStore) {
+        if (placingDemo) return;
+        setPlacingDemo(true);
+        const { data, error } = await supabase.rpc('create_customer_order', {
+          p_store_id: cart.restaurantId,
+          p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
+          p_delivery_address: [cur.details.address, cur.details.apt].filter(Boolean).join(', '),
+          p_delivery_city: cur.details.city || location.city,
+          p_delivery_town: location.town || null,
+          p_delivery_region: cur.details.state || location.state,
+          p_customer_note: cur.details.instructions || null,
+        });
+        setPlacingDemo(false);
+        if (error) {
+          toast(error.message || 'Could not place the demo order.', 'error');
+          return;
+        }
+        const created = data as { order_id?: string } | null;
+        if (!created?.order_id) {
+          toast('The order service returned no order ID. Please retry.', 'error');
+          return;
+        }
+        clearCart();
+        closeOverlay();
+        router.replace({ pathname: '/(customer)/order/[id]' as any, params: { id: created.order_id } });
         return;
       }
       setCo({ ...cur, step: 2, errors: {} });
@@ -348,7 +381,7 @@ export default function CheckoutScreen() {
           <View style={styles.secureBadge}>
             <Icon name="shield" size={15} color={C.muted} />
             <Text style={styles.secureText}>
-              Demo checkout — EVC Plus, Zaad &amp; Sahal are simulated; no real money moves
+              {isDemoStore ? 'Demo test order — no payment will be taken' : 'Demo checkout — EVC Plus, Zaad & Sahal are simulated; no real money moves'}
             </Text>
           </View>
         </View>
@@ -378,6 +411,7 @@ export default function CheckoutScreen() {
                   onAutofill={() => autofill(1)}
                   onNext={next}
                   onBack={goBack}
+                  nextLabel={isDemoStore ? (placingDemo ? 'Placing test order…' : 'Place test order') : 'Continue to payment'}
                 />
               ) : step === 2 ? (
                 <PaymentStep
