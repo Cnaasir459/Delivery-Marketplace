@@ -63,7 +63,7 @@ export default function CustomerOrderScreen() {
   }, [id, load]);
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={C.red} /><Text style={styles.muted}>Loading your order…</Text></View>;
-  if (!order) return <View style={styles.center}><Text style={styles.title}>Order unavailable</Text><Text style={styles.muted}>{error}</Text><Pressable onPress={() => router.replace('/(customer)' as any)} style={styles.primary}><Text style={styles.primaryText}>Back to home</Text></Pressable></View>;
+  if (!order) return <View style={styles.center}><Text style={styles.errorTitle}>Order unavailable</Text><Text style={styles.muted}>{error}</Text><Pressable onPress={() => router.replace('/(customer)' as any)} style={styles.primary}><Text style={styles.primaryText}>Back to home</Text></Pressable></View>;
 
   const deliveryStatus = (Array.isArray(order.deliveries) ? order.deliveries[0]?.status : order.deliveries?.status) || 'offered';
   const statusLabel: Record<string, string> = {
@@ -108,6 +108,7 @@ const styles = StyleSheet.create({
   successIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
   kicker: { color: '#FFB7A8', fontSize: 9, fontWeight: '900', letterSpacing: 1.4 },
   successTitle: { color: C.white, fontSize: 22, fontWeight: '900' },
+  errorTitle: { color: C.ink, fontSize: 22, fontWeight: '900' },
   successMuted: { color: 'rgba(255,255,255,0.72)', fontSize: 12, lineHeight: 18 },
   muted: { color: C.muted, fontSize: 12, lineHeight: 18 },
   mutedSmall: { color: C.muted, fontSize: 10, marginTop: 2 },
