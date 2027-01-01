@@ -1,6 +1,6 @@
 /**
  * APPLICATION STATUS SCREEN
- * 
+ *
  * Shows the current status of merchant/dasher applications
  * for users who have applied for non-customer roles.
  */
@@ -13,7 +13,6 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
-import { t } from '../../lib/i18n';
 
 export default function ApplicationStatusScreen() {
   const { user, language } = useApp();
@@ -23,7 +22,8 @@ export default function ApplicationStatusScreen() {
 
   useEffect(() => {
     if (!user?.id) return;
-    
+
+    let cancelled = false;
     const fetchStatus = async () => {
       if (user.role === 'merchant') {
         const { data } = await supabase
@@ -31,6 +31,7 @@ export default function ApplicationStatusScreen() {
           .select('application_status, rejection_reason')
           .eq('user_id', user.id)
           .maybeSingle();
+        if (cancelled) return;
         setStatus(data?.application_status as any || 'pending');
         setReason(data?.rejection_reason || '');
       } else if (user.role === 'dasher') {
@@ -39,19 +40,22 @@ export default function ApplicationStatusScreen() {
           .select('application_status, rejection_reason')
           .eq('user_id', user.id)
           .maybeSingle();
+        if (cancelled) return;
         setStatus(data?.application_status as any || 'pending');
         setReason(data?.rejection_reason || '');
       }
     };
-    fetchStatus();
-  }, [user]);
+    void fetchStatus();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.role]);
 
-  // Redirect approved users to their role app
+  // Route approved applicants to real dashboard files; group roots have no index route.
   useEffect(() => {
-    if (status === 'approved') {
-      if (user?.role === 'merchant') router.replace('/(merchant)' as any);
-      else if (user?.role === 'dasher') router.replace('/(dasher)' as any);
-    }
+    if (status !== 'approved') return;
+    if (user?.role === 'merchant') router.replace('/(merchant)/dashboard' as any);
+    else if (user?.role === 'dasher') router.replace('/(dasher)/dashboard' as any);
   }, [status, user?.role]);
 
   const getStatusText = () => {
@@ -72,7 +76,7 @@ export default function ApplicationStatusScreen() {
   const getStatusMessage = () => {
     switch (status) {
       case 'approved':
-        return 'Your application has been approved. You now have access to your ' + 
+        return 'Your application has been approved. You now have access to your ' +
                (user?.role === 'merchant' ? 'merchant' : 'dasher') + ' dashboard.';
       case 'rejected':
         return reason || 'Your application was not approved at this time. Please check your documents are valid.';
@@ -104,13 +108,11 @@ export default function ApplicationStatusScreen() {
               <Icon name="shield" size={48} color={C.yellow} />
             )}
           </View>
-          
+
           <Text style={styles.title}>{getStatusText()}</Text>
-          
           <Text style={styles.message}>{getStatusMessage()}</Text>
-          
           <Text style={styles.help}>
-            {status === 'pending' && language === 'so' 
+            {status === 'pending' && language === 'so'
               ? 'Waa inka xii fikir doonto inka fikirkaaga ' + (user?.role === 'merchant' ? 'Walaal' : 'Waaliba') + ' u keydhaa.'
               : 'Need help? Contact support@somalidash.com'}
           </Text>
