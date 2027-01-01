@@ -12,7 +12,7 @@ export type RoleDestination =
   | '/(customer)'
   | '/(merchant)'
   | '/(dasher)'
-  | '/(admin)'
+  | '/(admin)/overview'
   | '/(auth)/account-suspended'
   | '/(auth)/application-status';
 
@@ -25,7 +25,7 @@ export function resolveTrustedRole(
 export function roleDestination(user: RoleRoutingUser): RoleDestination {
   if (user.accountStatus !== 'active') return '/(auth)/account-suspended';
   if (user.role === 'customer') return '/(customer)';
-  if (user.role === 'admin') return '/(admin)';
+  if (user.role === 'admin') return '/(admin)/overview';
   if (user.applicationStatus === 'approved') {
     return user.role === 'merchant' ? '/(merchant)' : '/(dasher)';
   }
