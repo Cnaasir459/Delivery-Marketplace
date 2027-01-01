@@ -86,7 +86,7 @@ export default function ConfirmationScreen() {
           </Text>
 
           <View style={styles.eta}>
-            <Icon name={pickup ? 'bag' : 'scooter'} size={17} color={C.ink} />
+            <Icon name={pickup ? 'bag' : 'bolt'} size={17} color={C.ink} />
             <Text style={styles.etaText}>
               {pickup ? 'Ready for pickup in ' : 'Arriving in '} {o.etaMin}–{o.etaMax} min
             </Text>

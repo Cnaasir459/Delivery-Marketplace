@@ -26,6 +26,17 @@ const translations = {
   orderConfirmed: { en: 'Order confirmed', so: 'Dalabka waa la xaqiijiyey' },
   backToRestaurants: { en: 'Back to restaurants', so: 'Ku noqo makhaayadaha' },
   confirmLocation: { en: 'Use this location', so: 'Isticmaal goobtan' },
+  dashboard: { en: 'Dashboard', so: 'Bilowga' },
+  orders: { en: 'Orders', so: 'Dalabka' },
+  products: { en: 'Products', so: 'Mashruuro' },
+  analytics: { en: 'Analytics', so: 'Analytics' },
+  customers: { en: 'Customers', so: 'Meesheersiyada' },
+  dashers: { en: 'Dashers', so: 'Waaliba' },
+  earnings: { en: 'Earnings', so: 'Kaafilanka' },
+  deliveries: { en: 'Deliveries', so: 'Walaalayda' },
+  profile: { en: 'Profile', so: 'Profayla' },
+  overview: { en: 'Overview', so: 'Bilowga' },
+  merchants: { en: 'Merchants', so: 'Walaalada' },
 } as const;
 
 export function t(language: Language, key: keyof typeof translations): string {
