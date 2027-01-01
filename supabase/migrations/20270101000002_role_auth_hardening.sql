@@ -166,7 +166,7 @@ begin
     where user_id = target_user;
   else
     raise exception 'Invalid application type';
-  end;
+  end if;
 
   if next_status = 'approved' then
     update public.profiles set role = application_type::public.app_role where id = target_user;
