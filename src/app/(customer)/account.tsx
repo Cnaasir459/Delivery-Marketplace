@@ -71,7 +71,9 @@ export default function CustomerAccountScreen() {
     toast('Phone number verified.');
   };
 
-  const detectedAddress = [location.address, location.town, location.city, location.state].filter(Boolean).join(', ');
+  const detectedAddress = location.address
+    ? [location.address, location.state].filter(Boolean).join(', ')
+    : [location.town, location.city, location.state].filter(Boolean).join(', ');
 
   return (
     <View style={styles.root}>
