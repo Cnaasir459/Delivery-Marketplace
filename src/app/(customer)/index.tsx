@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { RestaurantCard } from '../../components/RestaurantCard';
@@ -9,7 +9,9 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 
 export default function CustomerHomeScreen() {
-  const { catalog, location, openLocation, language, user } = useApp();
+  const { catalog, location, openLocation, language, user, favorites } = useApp();
+  const params = useLocalSearchParams<{ view?: string }>();
+  const savedView = params.view === 'saved';
   const insets = useSafeAreaInsets();
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +31,7 @@ export default function CustomerHomeScreen() {
 
   useEffect(() => { void loadStores(); }, [loadStores]);
 
-  const restaurants = catalog.RESTAURANTS.filter((r) => storeIds.includes(r.id));
+  const restaurants = catalog.RESTAURANTS.filter((r) => storeIds.includes(r.id) && (!savedView || favorites.includes(r.id)));
   const greeting = user?.name ? user.name.split(/\s+/)[0] : (language === 'so' ? 'Soo dhawoow' : 'Welcome');
 
   return (
@@ -64,8 +66,8 @@ export default function CustomerHomeScreen() {
 
       <View style={styles.sectionHead}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.sectionTitle}>{language === 'so' ? 'Ka hel agagaarkaaga' : 'Explore nearby'}</Text>
-          <Text style={styles.sectionSub}>{language === 'so' ? 'Meelaha hadda kuu furan' : 'Places currently accepting orders'}</Text>
+          <Text style={styles.sectionTitle}>{savedView ? (language === 'so' ? 'Meelaha aad kaydsatay' : 'Your saved stores') : (language === 'so' ? 'Ka hel agagaarkaaga' : 'Explore nearby')}</Text>
+          <Text style={styles.sectionSub}>{savedView ? (language === 'so' ? 'Maqaayadaha aad calaamadisay' : 'Stores you have saved') : (language === 'so' ? 'Meelaha hadda kuu furan' : 'Places currently accepting orders')}</Text>
         </View>
         <Pressable onPress={() => router.push('/(customer)/search' as any)} style={styles.seeAll}>
           <Text style={styles.seeAllText}>{language === 'so' ? 'Dhammaan' : 'See all'}</Text>
@@ -82,9 +84,9 @@ export default function CustomerHomeScreen() {
       ) : (
         <View style={styles.emptyCard}>
           <View style={styles.emptyIcon}><Icon name="bag" size={25} color={C.red} /></View>
-          <Text style={styles.emptyTitle}>{language === 'so' ? 'Weli ma jiro dukaan furan' : 'No stores open here yet'}</Text>
-          <Text style={styles.emptyText}>{language === 'so' ? 'Dooro magaalo kale si aad u aragto dukaamada halkaas yaal.' : 'Choose another city or town to browse available stores there.'}</Text>
-          <Pressable onPress={openLocation} style={styles.chooseButton}><Icon name="pin" size={16} color={C.white} /><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo' : 'Choose a city or town'}</Text></Pressable>
+          <Text style={styles.emptyTitle}>{savedView ? (language === 'so' ? 'Weli ma kaydsan maqaayad' : 'No saved stores yet') : (language === 'so' ? 'Weli ma jiro dukaan furan' : 'No stores open here yet')}</Text>
+          <Text style={styles.emptyText}>{savedView ? (language === 'so' ? 'Taabo calaamadda wadnaha si aad maqaayad u kaydsato.' : 'Tap the heart on a store to save it here.') : (language === 'so' ? 'Dooro magaalo kale si aad u aragto dukaamada halkaas yaal.' : 'Choose another city or town to browse available stores there.')}</Text>
+          {!savedView ? <Pressable onPress={openLocation} style={styles.chooseButton}><Icon name="pin" size={16} color={C.white} /><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo' : 'Choose a city or town'}</Text></Pressable> : null}
         </View>
       )}
 
