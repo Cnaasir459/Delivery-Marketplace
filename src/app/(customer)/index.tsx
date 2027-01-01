@@ -98,7 +98,7 @@ export default function CustomerHomeScreen() {
           accessibilityRole="button"
           accessibilityLabel="Track your active order"
         >
-          <View style={styles.activeOrderIcon}><Icon name="package" size={22} color={C.white} /></View>
+          <View style={styles.activeOrderIcon}><Icon name="bag" size={22} color={C.white} /></View>
           <View style={styles.activeOrderCopy}>
             <Text style={styles.activeOrderKicker}>YOUR ACTIVE ORDER</Text>
             <Text style={styles.activeOrderTitle}>Order {activeOrder.order_number}</Text>

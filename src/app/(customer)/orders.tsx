@@ -78,7 +78,7 @@ export default function CustomerOrdersScreen() {
     const isActive = Boolean(delivery && activeStates.includes(delivery.status));
     return (
       <Pressable key={order.id} style={styles.orderCard} onPress={() => router.push({ pathname: '/(customer)/order/[id]' as any, params: { id: order.id } })}>
-        <View style={styles.orderIcon}><Icon name="package" size={20} color={C.red} /></View>
+        <View style={styles.orderIcon}><Icon name="bag" size={20} color={C.red} /></View>
         <View style={styles.orderCopy}>
           <Text style={styles.orderNumber}>Order {order.order_number}</Text>
           <Text style={styles.storeName}>{order.stores?.name || 'SomaliDash order'}</Text>
@@ -104,7 +104,7 @@ export default function CustomerOrdersScreen() {
       {!loading && error ? <View style={styles.empty}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => { setLoading(true); void loadOrders(); }}><Text style={styles.retry}>Try again</Text></Pressable></View> : null}
       {!loading && !error && orders.length === 0 ? (
         <View style={styles.empty}>
-          <View style={styles.emptyIcon}><Icon name="package" size={25} color={C.red} /></View>
+          <View style={styles.emptyIcon}><Icon name="bag" size={25} color={C.red} /></View>
           <Text style={styles.emptyTitle}>No orders yet</Text>
           <Text style={styles.emptyText}>When you place an order, its status and tracking details will appear here.</Text>
           <Pressable style={styles.browseButton} onPress={() => router.replace('/(customer)' as any)}><Text style={styles.browseText}>Browse stores</Text></Pressable>

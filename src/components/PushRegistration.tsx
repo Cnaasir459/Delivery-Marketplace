@@ -16,8 +16,9 @@ Notifications.setNotificationHandler({
 });
 
 export function PushRegistration() {
-  const { user } = useApp();
+  const { user, toast } = useApp();
   const pushReady = useRef(false);
+  const projectSetupNoticeShown = useRef(false);
 
   useEffect(() => {
     if (!user?.id || (Platform.OS !== 'ios' && Platform.OS !== 'android')) return;
@@ -76,7 +77,7 @@ export function PushRegistration() {
       cancelled = true;
       appState.remove();
     };
-  }, [user?.id]);
+  }, [user?.id, toast]);
 
   // If remote push is not configured on this build yet, still surface new
   // notifications immediately while the app is open.
