@@ -53,17 +53,27 @@ export default function DasherDeliveries() {
   const [currentLocation, setCurrentLocation] = useState<DeliveryMapCoordinate | null>(null);
 
   const load = useCallback(async () => {
+    if (!user?.id) { setLoading(false); return; }
+    const { data: profile, error: profileError } = await supabase.from('dasher_profiles')
+      .select('id').eq('user_id', user.id).maybeSingle();
+    if (profileError || !profile?.id) {
+      toast(profileError?.message || 'Your dasher profile could not be found.', 'error');
+      setDeliveries([]);
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase.from('deliveries')
       .select('id,status,created_at,order_id,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,orders!inner(order_number,delivery_address,delivery_city,delivery_town,delivery_latitude,delivery_longitude,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price))')
+      .eq('dasher_id', profile.id)
       .order('created_at', { ascending: false });
     if (error) {
-      toast(error.message || 'Could not load deliveries.', 'error');
+      toast(error.message || 'Could not load your deliveries.', 'error');
       setDeliveries([]);
     } else {
       setDeliveries((data || []) as unknown as Delivery[]);
     }
     setLoading(false);
-  }, [toast]);
+  }, [user?.id, toast]);
 
   useEffect(() => {
     void load();
@@ -97,9 +107,10 @@ export default function DasherDeliveries() {
     await load();
   };
 
-  const active = deliveries.filter((d) => !['offered', 'delivered', 'cancelled'].includes(d.status));
+  const activeStatuses = ['accepted', 'traveling_to_pickup', 'arrived_at_pickup', 'picked_up', 'traveling_to_customer'];
+  const active = deliveries.filter((d) => activeStatuses.includes(d.status));
   const available = deliveries.filter((d) => d.status === 'offered');
-  const completed = deliveries.filter((d) => d.status === 'delivered');
+  const historyCount = deliveries.filter((d) => ['delivered', 'cancelled'].includes(d.status)).length;
   const activeIdsKey = active.map((delivery) => delivery.id).sort().join(',');
 
   // Track only while an assigned delivery is active. Background updates continue
@@ -241,7 +252,7 @@ export default function DasherDeliveries() {
         <View style={styles.stats}>
           <View style={styles.stat}><Text style={styles.statNumber}>{available.length}</Text><Text style={styles.statLabel}>Available</Text></View>
           <View style={styles.stat}><Text style={styles.statNumber}>{active.length}</Text><Text style={styles.statLabel}>Active</Text></View>
-          <View style={styles.stat}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>Completed</Text></View>
+          <View style={styles.stat}><Text style={styles.statNumber}>{historyCount}</Text><Text style={styles.statLabel}>History</Text></View>
         </View>
 
         {loading ? <View style={styles.loading}><ActivityIndicator color={C.red} /><Text style={styles.subtitle}>Checking for orders…</Text></View> : null}
@@ -256,8 +267,6 @@ export default function DasherDeliveries() {
         {active.length ? <Text style={styles.sectionTitle}>Your active deliveries</Text> : null}
         {active.map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin={pins[delivery.id] || ''} setPin={(value) => setPins((old) => ({ ...old, [delivery.id]: value }))} onAction={() => advance(delivery)} busy={busyId === delivery.id} currentLocation={currentLocation} />)}
 
-        {completed.length ? <Text style={styles.sectionTitle}>Completed</Text> : null}
-        {completed.slice(0, 8).map((delivery) => <DeliveryCard key={delivery.id} delivery={delivery} pin="" setPin={() => undefined} onAction={() => undefined} busy={false} />)}
       </ScrollView>
     </View>
   );
