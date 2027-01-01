@@ -46,22 +46,17 @@ export function PushRegistration() {
           Constants.expoConfig?.extra?.eas?.projectId ||
           process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
         if (!projectId) {
-          console.warn('Push token registration needs the EAS project ID. Foreground realtime notifications remain enabled.');
+          console.warn('Push token registration needs a real EAS project ID. Foreground realtime notifications remain enabled.');
           return;
         }
 
         const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
         if (cancelled || !token) return;
 
-        const { error } = await supabase.from('push_device_tokens').upsert(
-          {
-            user_id: user.id,
-            expo_push_token: token,
-            platform: Platform.OS,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'user_id,expo_push_token' }
-        );
+        const { error } = await supabase.rpc('register_push_device_token', {
+          p_expo_push_token: token,
+          p_platform: Platform.OS,
+        });
         if (error) {
           pushReady.current = false;
           console.warn('Push token registration failed:', error.message);

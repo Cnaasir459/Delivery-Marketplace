@@ -2,7 +2,7 @@
  * CUSTOMER BOTTOM NAVIGATION
  * 
  * Role-specific navigation for the Customer app experience.
- * Shows: Home, Search, Saved, Account, Cart
+ * Shows: Home, Search, Orders, Saved, Account, Cart
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +21,7 @@ export function CustomerNav() {
   
   const saved = pathname.includes('saved') || params.view === 'saved';
   const home = (pathname === '/(customer)' || pathname === '/(customer)/') && !saved;
+  const orders = pathname.startsWith('/(customer)/orders') || pathname.startsWith('/orders');
   const account = pathname.startsWith('/(customer)/account') || pathname.startsWith('/account');
   const search = pathname.startsWith('/(customer)/search') || pathname.startsWith('/search');
 
@@ -43,6 +44,11 @@ export function CustomerNav() {
           <Text style={[styles.label, search && styles.labelActive]}>{t(language, 'search')}</Text>
         </Pressable>
         
+        <Pressable onPress={() => router.push('/(customer)/orders' as any)} accessibilityRole="button" accessibilityLabel="Orders" style={styles.item}>
+          <Icon name="package" size={22} color={orders ? C.red : C.muted} />
+          <Text style={[styles.label, orders && styles.labelActive]}>{language === 'so' ? 'Dalabyo' : 'Orders'}</Text>
+        </Pressable>
+
         <Pressable
           onPress={() => router.replace('/(customer)/?view=saved' as any)}
           accessibilityRole="button"

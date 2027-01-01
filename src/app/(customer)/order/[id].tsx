@@ -89,6 +89,12 @@ export default function CustomerOrderScreen() {
 
   useEffect(() => {
     if (!dasherId) return;
+    const refreshLocation = setInterval(() => { void loadDasherLocation(dasherId); }, 10000);
+    return () => clearInterval(refreshLocation);
+  }, [dasherId, loadDasherLocation]);
+
+  useEffect(() => {
+    if (!dasherId) return;
     const channel = supabase.channel('customer-dasher-location-' + dasherId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dasher_locations', filter: 'dasher_id=eq.' + dasherId }, (payload) => {
         const next = payload.new as Coordinates;
@@ -122,7 +128,7 @@ export default function CustomerOrderScreen() {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
-      <View style={styles.success}><View style={styles.successIcon}><Icon name="check" size={25} color={C.white} /></View><Text style={styles.kicker}>ORDER PLACED</Text><Text style={styles.successTitle}>Your test order is in.</Text><Text style={styles.successMuted}>No payment was taken. This order is now available to approved dashers.</Text></View>
+      <View style={styles.success}><View style={styles.successIcon}><Icon name="check" size={25} color={C.white} /></View><Text style={styles.kicker}>ORDER PLACED</Text><Text style={styles.successTitle}>Your order has been received.</Text><Text style={styles.successMuted}>We will keep this page updated as your delivery progresses.</Text></View>
       <View style={styles.card}>
         <Text style={styles.label}>ORDER NUMBER</Text><Text style={styles.orderNumber}>{order.order_number}</Text>
         <View style={styles.statusRow}><View style={styles.liveDot} /><View style={{ flex: 1 }}><Text style={styles.statusTitle}>{status}</Text><Text style={styles.mutedSmall}>Live delivery status</Text></View><Icon name="clock" size={17} color={C.red} /></View>
@@ -172,7 +178,7 @@ export default function CustomerOrderScreen() {
         <View style={styles.rule} />
         <View style={styles.itemRow}><Text style={styles.bodyText}>Subtotal</Text><Text style={styles.bodyText}>{'$' + Number(order.subtotal).toFixed(2)}</Text></View>
         <View style={styles.itemRow}><Text style={styles.bodyText}>Delivery</Text><Text style={styles.bodyText}>{'$' + Number(order.delivery_fee).toFixed(2)}</Text></View>
-        <View style={styles.itemRow}><Text style={styles.totalLabel}>Total · demo</Text><Text style={styles.totalLabel}>{'$' + Number(order.total).toFixed(2)}</Text></View>
+        <View style={styles.itemRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.totalLabel}>{'$' + Number(order.total).toFixed(2)}</Text></View>
       </View>
       {deliveryStatus !== 'delivered' ? (
         <View style={styles.pinCard}>

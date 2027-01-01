@@ -15,6 +15,7 @@ export default function CustomerHomeScreen() {
   const insets = useSafeAreaInsets();
   const [storeIds, setStoreIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeOrder, setActiveOrder] = useState<any>(null);
 
   const loadStores = useCallback(async () => {
     setLoading(true);
@@ -30,6 +31,32 @@ export default function CustomerHomeScreen() {
   }, [location.city]);
 
   useEffect(() => { void loadStores(); }, [loadStores]);
+
+  const loadActiveOrder = useCallback(async () => {
+    if (!user?.id) { setActiveOrder(null); return; }
+    const { data, error } = await supabase.from('orders')
+      .select('id,order_number,created_at,deliveries(status)')
+      .eq('customer_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(8);
+    if (error) return;
+    const active = (data || []).find((row: any) => {
+      const delivery = Array.isArray(row.deliveries) ? row.deliveries[0] : row.deliveries;
+      return delivery && !['delivered', 'cancelled'].includes(delivery.status);
+    });
+    setActiveOrder(active || null);
+  }, [user?.id]);
+
+  useEffect(() => {
+    void loadActiveOrder();
+    if (!user?.id) return;
+    const channel = supabase.channel('customer-home-orders-' + user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: 'customer_id=eq.' + user.id }, () => { void loadActiveOrder(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => { void loadActiveOrder(); })
+      .subscribe();
+    const refresh = setInterval(() => { void loadActiveOrder(); }, 20000);
+    return () => { clearInterval(refresh); void supabase.removeChannel(channel); };
+  }, [loadActiveOrder, user?.id]);
 
   const restaurants = catalog.RESTAURANTS.filter((r) => storeIds.includes(r.id) && (!savedView || favorites.includes(r.id)));
   const greeting = user?.name ? user.name.split(/\s+/)[0] : (language === 'so' ? 'Soo dhawoow' : 'Welcome');
@@ -63,6 +90,23 @@ export default function CustomerHomeScreen() {
         </View>
         <View style={styles.heroArt}><Text style={styles.heroEmoji}>🍛</Text><Text style={styles.heroEmojiSmall}>🥘</Text></View>
       </View>
+
+      {activeOrder ? (
+        <Pressable
+          style={styles.activeOrderCard}
+          onPress={() => router.push({ pathname: '/(customer)/order/[id]' as any, params: { id: activeOrder.id } })}
+          accessibilityRole="button"
+          accessibilityLabel="Track your active order"
+        >
+          <View style={styles.activeOrderIcon}><Icon name="package" size={22} color={C.white} /></View>
+          <View style={styles.activeOrderCopy}>
+            <Text style={styles.activeOrderKicker}>YOUR ACTIVE ORDER</Text>
+            <Text style={styles.activeOrderTitle}>Order {activeOrder.order_number}</Text>
+            <Text style={styles.activeOrderHint}>Tap to view status, delivery PIN and live dasher location.</Text>
+          </View>
+          <Icon name="chevron-right" size={20} color={C.white} />
+        </Pressable>
+      ) : null}
 
       <View style={styles.sectionHead}>
         <View style={{ flex: 1 }}>
@@ -117,6 +161,12 @@ const styles = StyleSheet.create({
   heroArt: { width: 95, height: 130, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
   heroEmoji: { fontSize: 76 },
   heroEmojiSmall: { fontSize: 32, position: 'absolute', right: -3, bottom: 0 },
+  activeOrderCard: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#1F6B4A', borderRadius: 18, padding: 14 },
+  activeOrderIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  activeOrderCopy: { flex: 1 },
+  activeOrderKicker: { color: '#C8F3D9', fontSize: 8, fontWeight: '900', letterSpacing: 1.2 },
+  activeOrderTitle: { color: C.white, fontSize: 14, fontWeight: '900', marginTop: 3 },
+  activeOrderHint: { color: 'rgba(255,255,255,0.82)', fontSize: 10, lineHeight: 15, marginTop: 3 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionTitle: { color: C.ink, fontSize: 20, fontWeight: '900' },
   sectionSub: { color: C.muted, fontSize: 11, marginTop: 4 },

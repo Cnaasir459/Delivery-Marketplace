@@ -44,6 +44,7 @@ export default function CustomerLayout() {
       >
         <Stack.Screen name="index" options={{ title: 'SomaliDash' }} />
         <Stack.Screen name="search" options={{ title: 'Search' }} />
+        <Stack.Screen name="orders" options={{ title: 'Your orders' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Order details' }} />
         <Stack.Screen name="restaurant/[id]" options={{ title: 'Restaurant' }} />
         <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
