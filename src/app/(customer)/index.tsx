@@ -203,7 +203,7 @@ export default function CustomerHomeScreen() {
         <View style={styles.loading}><ActivityIndicator color={C.red} /><Text style={styles.loadingText}>{language === 'so' ? 'Waa la raadinayaa…' : 'Loading approved stores…'}</Text></View>
       ) : error ? (
         <View style={styles.emptyCard}>
-          <Icon name="wifi-off" size={25} color={C.muted} />
+          <Icon name="phone" size={25} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Suuqa lama heli karo' : 'Marketplace unavailable'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Hubi internetka oo mar kale isku day.' : 'We could not load the marketplace. Check your connection and retry.'}</Text>
           <Pressable onPress={() => { void load(); }} style={styles.chooseButton}><Text style={styles.chooseText}>{language === 'so' ? 'Isku day' : 'Try again'}</Text></Pressable>
@@ -218,7 +218,7 @@ export default function CustomerHomeScreen() {
         </View>
       ) : (
         <View style={styles.emptyCard}>
-          <View style={styles.emptyIcon}><Icon name={savedView ? 'heart' : 'store'} size={25} color={C.red} /></View>
+          <View style={styles.emptyIcon}><Icon name={savedView ? 'heart' : 'bag'} size={25} color={C.red} /></View>
           <Text style={styles.emptyTitle}>
             {savedView
               ? (language === 'so' ? 'Weli waxba ma kaydsan' : 'No saved stores yet')
