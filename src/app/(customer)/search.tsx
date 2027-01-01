@@ -123,7 +123,7 @@ export default function CustomerSearchScreen() {
         <View style={styles.loading}><ActivityIndicator color={C.red} /><Text style={styles.loadingText}>{language === 'so' ? 'Waa la raadinayaa…' : 'Searching live listings…'}</Text></View>
       ) : error ? (
         <View style={styles.empty}>
-          <Icon name="wifi-off" size={27} color={C.muted} />
+          <Icon name="phone" size={27} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Suuqa lama heli karo' : 'Marketplace unavailable'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Fadlan mar kale isku day.' : 'Check your connection and try again.'}</Text>
           <Pressable onPress={load} style={styles.choose}><Text style={styles.chooseText}>{language === 'so' ? 'Isku day' : 'Try again'}</Text></Pressable>
