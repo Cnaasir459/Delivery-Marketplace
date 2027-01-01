@@ -163,13 +163,7 @@ alter view public.city_stats_view set (security_invoker = true);
 alter view public.driver_active_orders_view set (security_invoker = true);
 alter view public.merchant_active_orders_view set (security_invoker = true);
 
--- spatial_ref_sys is extension-managed reference data. Preserve public reads,
--- but prevent API roles from writing to it.
-alter table public.spatial_ref_sys enable row level security;
-drop policy if exists spatial_ref_sys_read on public.spatial_ref_sys;
-create policy spatial_ref_sys_read on public.spatial_ref_sys
-for select using (true);
-
+-- spatial_ref_sys is extension-owned; leave its RLS/ownership unchanged.
 -- Narrow execution of privileged workflow functions to signed-in users.
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.create_delivery_pin() from public, anon, authenticated;
