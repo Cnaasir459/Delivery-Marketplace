@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
+let dasherDashboardChannelSequence = 0;
+
 import { supabase } from '../../lib/supabase';
 import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
@@ -13,7 +15,6 @@ export default function DasherDashboard() {
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [activeDelivery, setActiveDelivery] = useState<any>(null);
-  const realtimeGeneration = useRef(0);
 
   const loadDashboard = useCallback(async () => {
     if (!user?.id) return;
@@ -37,7 +38,7 @@ export default function DasherDashboard() {
     void loadDashboard();
     if (!user?.id) return;
     // Avoid reusing a Realtime topic while an earlier effect is still removing it.
-    const channel = supabase.channel('dasher-dashboard-' + user.id + '-' + (++realtimeGeneration.current))
+    const channel = supabase.channel('dasher-dashboard-' + user.id + '-' + (++dasherDashboardChannelSequence))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dasher_profiles', filter: 'user_id=eq.' + user.id }, () => { void loadDashboard(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => { void loadDashboard(); })
       .subscribe();
