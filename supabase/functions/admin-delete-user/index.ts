@@ -71,45 +71,30 @@ Deno.serve(async (request: Request) => {
     .maybeSingle();
   if (targetProfile?.role === 'admin') return respond(403, { ok: false, message: 'Administrator accounts are protected from deletion.' });
 
-  const { data: dasherProfile } = await adminClient
-    .from('dasher_profiles')
-    .select('id')
-    .eq('user_id', targetUserId)
-    .maybeSingle();
-  const { data: merchantProfile } = await adminClient
-    .from('merchant_profiles')
-    .select('id')
-    .eq('user_id', targetUserId)
-    .maybeSingle();
-
+  const { data: dasherProfile } = await adminClient.from('dasher_profiles').select('id').eq('user_id', targetUserId).maybeSingle();
+  const { data: merchantProfile } = await adminClient.from('merchant_profiles').select('id').eq('user_id', targetUserId).maybeSingle();
   const dasherIds = dasherProfile?.id ? [dasherProfile.id] : [];
   const merchantIds = merchantProfile?.id ? [merchantProfile.id] : [];
 
-  const [ordersResult, storesResult, deliveriesResult, dasherPayoutsResult, merchantPayoutsResult] = await Promise.all([
+  const [ordersResult, storesResult, deliveriesResult, dasherPayoutsResult, merchantPayoutsResult, directPayoutsResult] = await Promise.all([
     adminClient.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', targetUserId),
     adminClient.from('stores').select('id', { count: 'exact', head: true }).eq('owner_id', targetUserId),
-    dasherIds.length
-      ? adminClient.from('deliveries').select('id', { count: 'exact', head: true }).in('dasher_id', dasherIds)
-      : Promise.resolve({ count: 0, error: null }),
-    dasherIds.length
-      ? adminClient.from('payouts').select('id', { count: 'exact', head: true }).eq('recipient_type', 'dasher').in('recipient_id', dasherIds)
-      : Promise.resolve({ count: 0, error: null }),
-    merchantIds.length
-      ? adminClient.from('payouts').select('id', { count: 'exact', head: true }).eq('recipient_type', 'merchant').in('recipient_id', merchantIds)
-      : Promise.resolve({ count: 0, error: null }),
+    dasherIds.length ? adminClient.from('deliveries').select('id', { count: 'exact', head: true }).in('dasher_id', dasherIds) : Promise.resolve({ count: 0, error: null }),
+    dasherIds.length ? adminClient.from('payouts').select('id', { count: 'exact', head: true }).eq('recipient_type', 'dasher').in('recipient_id', dasherIds) : Promise.resolve({ count: 0, error: null }),
+    merchantIds.length ? adminClient.from('payouts').select('id', { count: 'exact', head: true }).eq('recipient_type', 'merchant').in('recipient_id', merchantIds) : Promise.resolve({ count: 0, error: null }),
+    adminClient.from('payouts').select('id', { count: 'exact', head: true }).eq('recipient_id', targetUserId),
   ]);
 
-  const queryErrors = [ordersResult.error, storesResult.error, deliveriesResult.error, dasherPayoutsResult.error, merchantPayoutsResult.error].filter(Boolean);
+  const queryErrors = [ordersResult.error, storesResult.error, deliveriesResult.error, dasherPayoutsResult.error, merchantPayoutsResult.error, directPayoutsResult.error].filter(Boolean);
   if (queryErrors.length) return respond(500, { ok: false, message: 'Could not verify linked business history. No account was deleted.' });
 
   const blockers = {
     orders: ordersResult.count || 0,
     stores: storesResult.count || 0,
     deliveries: deliveriesResult.count || 0,
-    payouts: (dasherPayoutsResult.count || 0) + (merchantPayoutsResult.count || 0),
+    payouts: (dasherPayoutsResult.count || 0) + (merchantPayoutsResult.count || 0) + (directPayoutsResult.count || 0),
   };
-  const hasHistory = Object.values(blockers).some((count) => count > 0);
-  if (hasHistory) {
+  if (Object.values(blockers).some((count) => count > 0)) {
     return respond(409, {
       ok: false,
       message: 'Permanent deletion is blocked because this account has linked order, store, delivery or payout history. Suspend the account instead to preserve marketplace records.',

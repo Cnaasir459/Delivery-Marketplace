@@ -31,23 +31,25 @@ const descriptionFor = (value: string) => {
 
 export function RolePage({ title, subtitle, sections }: { title: string; subtitle: string; sections: string[] }) {
   const insets = useSafeAreaInsets();
+  const lowerTitle = title.toLowerCase();
+  const isDasher = lowerTitle.includes('deliver') || lowerTitle.includes('earning') || lowerTitle.includes('dasher') || lowerTitle.includes('profile');
   return (
     <View style={styles.root}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 104 }]}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>SOMALIDASH  /  OPERATIONS</Text>
+          <Text style={styles.eyebrow}>{isDasher ? 'SOMALIDASH  /  DASHER' : 'SOMALIDASH  /  OPERATIONS'}</Text>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
 
         <View style={styles.hero}>
           <View style={styles.heroTop}>
-            <View style={styles.heroMark}><Icon name="shield" size={19} color="#FFFFFF" /></View>
+            <View style={styles.heroMark}><Icon name={isDasher ? 'scooter' : 'shield'} size={19} color="#FFFFFF" /></View>
             <Text style={styles.heroEyebrow}>WORKSPACE</Text>
-            <View style={styles.heroStatus}><View style={styles.statusDot} /><Text style={styles.heroStatusText}>ADMIN CENTER</Text></View>
+            <View style={styles.heroStatus}><View style={styles.statusDot} /><Text style={styles.heroStatusText}>{isDasher ? 'DASHER WORKSPACE' : 'ADMIN CENTER'}</Text></View>
           </View>
           <Text style={styles.heroTitle}>{title}</Text>
-          <Text style={styles.heroCopy}>A clear view of the records and workflows that support your marketplace.</Text>
+          <Text style={styles.heroCopy}>{isDasher ? 'Your delivery tools and account information, organized in one place.' : 'A clear view of the records and workflows that support your marketplace.'}</Text>
           <View style={styles.heroRule} />
           <View style={styles.heroFoot}>
             <Text style={styles.heroFootText}>{sections.length} workspace areas</Text>
@@ -58,7 +60,7 @@ export function RolePage({ title, subtitle, sections }: { title: string; subtitl
         <View style={styles.sectionHeading}>
           <View style={{ flex: 1 }}>
             <Text style={styles.sectionTitle}>Workspace areas</Text>
-            <Text style={styles.sectionSubtitle}>Choose a section to review its scope.</Text>
+            <Text style={styles.sectionSubtitle}>Your tools and information at a glance.</Text>
           </View>
           <View style={styles.countPill}><Text style={styles.countText}>{sections.length}</Text></View>
         </View>
