@@ -24,6 +24,15 @@ export function PushRegistration() {
 
     const register = async () => {
       try {
+        const projectId =
+          Constants.easConfig?.projectId ||
+          Constants.expoConfig?.extra?.eas?.projectId ||
+          process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+        if (!projectId) {
+          console.warn('Push registration skipped: configure EXPO_PUBLIC_EAS_PROJECT_ID or expo.extra.eas.projectId.');
+          return;
+        }
+
         if (Platform.OS === 'android') {
           await Notifications.setNotificationChannelAsync('default', {
             name: 'Default',
@@ -38,15 +47,6 @@ export function PushRegistration() {
           permission = await Notifications.requestPermissionsAsync();
         }
         if (permission.status !== 'granted') return;
-
-        const projectId =
-          Constants.easConfig?.projectId ||
-          Constants.expoConfig?.extra?.eas?.projectId ||
-          process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
-        if (!projectId) {
-          console.warn('Push registration skipped: configure the EAS projectId in app config.');
-          return;
-        }
 
         const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
         if (cancelled || !token) return;
