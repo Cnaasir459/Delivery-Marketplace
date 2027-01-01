@@ -77,7 +77,7 @@ export function NetworkLoadingOverlay() {
 
 const styles = StyleSheet.create({
   host: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 450,
     elevation: 32,
     alignItems: 'center',
