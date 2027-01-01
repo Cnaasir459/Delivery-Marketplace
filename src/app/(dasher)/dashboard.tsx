@@ -28,16 +28,16 @@ export default function DasherDashboard() {
           <View style={styles.availabilityTop}>
             <View style={styles.availabilityIcon}><Icon name="bolt" size={22} color="#FFFFFF" /></View>
             <View style={styles.availabilityCopy}>
-              <Text style={styles.availabilityTitle}>{isOnline ? 'You’re online' : 'You’re offline'}</Text>
-              <Text style={styles.availabilityHint}>{isOnline ? 'You can be shown as available in the app.' : 'Turn on availability when you’re ready to work.'}</Text>
+              <Text style={styles.availabilityTitle}>{isOnline ? 'Preview: online' : 'Preview: offline'}</Text>
+              <Text style={styles.availabilityHint}>This is a visual preview. Live availability sync is not connected yet.</Text>
             </View>
             <Switch value={isOnline} onValueChange={setIsOnline} trackColor={{ false: 'rgba(255,255,255,0.25)', true: '#9DE0B9' }} thumbColor="#FFFFFF" />
           </View>
           <View style={styles.availabilityDivider} />
           <View style={styles.availabilityBottom}>
             <View style={styles.statusDot} />
-            <Text style={styles.availabilityFoot}>{isOnline ? 'Availability switched on' : 'Not receiving delivery requests'}</Text>
-            <Text style={styles.availabilityFootRight}>STATUS</Text>
+            <Text style={styles.availabilityFoot}>{isOnline ? 'Preview switch is on' : 'Preview switch is off'}</Text>
+            <Text style={styles.availabilityFootRight}>PREVIEW</Text>
           </View>
         </View>
 
