@@ -4,7 +4,7 @@ import { resolveTrustedRole, roleDestination } from '../src/lib/role-routing';
 
 test('routes active users to their role application', () => {
   assert.equal(roleDestination({ role: 'customer', accountStatus: 'active', applicationStatus: null }), '/(customer)');
-  assert.equal(roleDestination({ role: 'admin', accountStatus: 'active', applicationStatus: null }), '/(admin)');
+  assert.equal(roleDestination({ role: 'admin', accountStatus: 'active', applicationStatus: null }), '/(admin)/overview');
   assert.equal(roleDestination({ role: 'merchant', accountStatus: 'active', applicationStatus: 'approved' }), '/(merchant)');
   assert.equal(roleDestination({ role: 'dasher', accountStatus: 'active', applicationStatus: 'approved' }), '/(dasher)');
 });
