@@ -1,11 +1,5 @@
-/**
- * APPLICATION STATUS SCREEN
- *
- * Shows the current status of merchant/dasher applications
- * for users who have applied for non-customer roles.
- */
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../store/AppContext';
@@ -14,108 +8,97 @@ import { C } from '../../theme';
 import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
 
+type ApplicationStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended';
+
 export default function ApplicationStatusScreen() {
   const { user, language } = useApp();
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended'>('pending');
+  const [status, setStatus] = useState<ApplicationStatus>(user?.applicationStatus || 'pending');
   const [reason, setReason] = useState('');
+  const [checking, setChecking] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const authRefreshRequested = useRef(false);
 
-  useEffect(() => {
-    if (!user?.id) return;
-
-    let cancelled = false;
-    const fetchStatus = async () => {
-      if (user.role === 'merchant') {
-        const { data } = await supabase
-          .from('merchant_applications')
-          .select('application_status, rejection_reason')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (cancelled) return;
-        setStatus(data?.application_status as any || 'pending');
-        setReason(data?.rejection_reason || '');
-      } else if (user.role === 'dasher') {
-        const { data } = await supabase
-          .from('dasher_applications')
-          .select('application_status, rejection_reason')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (cancelled) return;
-        setStatus(data?.application_status as any || 'pending');
-        setReason(data?.rejection_reason || '');
+  const fetchStatus = useCallback(async (refreshAuth = false) => {
+    if (!user?.id || (user.role !== 'dasher' && user.role !== 'merchant')) return;
+    setChecking(true);
+    setLoadError('');
+    try {
+      const table = user.role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
+      const { data, error } = await supabase.from(table).select('application_status,rejection_reason').eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+      const nextStatus = (data?.application_status || 'pending') as ApplicationStatus;
+      setStatus(nextStatus);
+      setReason(data?.rejection_reason || '');
+      if (nextStatus === 'approved' && refreshAuth && !authRefreshRequested.current) {
+        authRefreshRequested.current = true;
+        const { error: refreshError } = await supabase.auth.refreshSession();
+        if (refreshError) authRefreshRequested.current = false;
       }
-    };
-    void fetchStatus();
-    return () => {
-      cancelled = true;
-    };
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Unable to check your application status.');
+    } finally {
+      setChecking(false);
+    }
   }, [user?.id, user?.role]);
 
-  // Route approved applicants to real dashboard files; group roots have no index route.
   useEffect(() => {
-    if (status !== 'approved') return;
-    if (user?.role === 'merchant') router.replace('/(merchant)/dashboard' as any);
-    else if (user?.role === 'dasher') router.replace('/(dasher)/dashboard' as any);
-  }, [status, user?.role]);
+    void fetchStatus(true);
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void fetchStatus(true);
+    }, 10000);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void fetchStatus(true);
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [fetchStatus]);
+
+  useEffect(() => {
+    if (user?.applicationStatus !== 'approved') return;
+    if (user.role === 'merchant') router.replace('/(merchant)/dashboard' as any);
+    else if (user.role === 'dasher') router.replace('/(dasher)/dashboard' as any);
+  }, [user?.applicationStatus, user?.role]);
 
   const getStatusText = () => {
     switch (status) {
-      case 'approved':
-        return 'Application Approved!';
-      case 'rejected':
-        return 'Application Not Approved';
-      case 'under_review':
-        return 'Under Review';
-      case 'suspended':
-        return 'Application Suspended';
-      default:
-        return 'Application Pending';
+      case 'approved': return user?.applicationStatus === 'approved' ? 'Application approved' : 'Approval received';
+      case 'rejected': return 'Application not approved';
+      case 'under_review': return 'Under review';
+      case 'suspended': return 'Application suspended';
+      default: return 'Application pending';
     }
   };
 
   const getStatusMessage = () => {
+    if (status === 'approved' && user?.applicationStatus !== 'approved') return 'Your approval is confirmed. We are updating your account access now. This should only take a moment.';
     switch (status) {
-      case 'approved':
-        return 'Your application has been approved. You now have access to your ' +
-               (user?.role === 'merchant' ? 'merchant' : 'dasher') + ' dashboard.';
-      case 'rejected':
-        return reason || 'Your application was not approved at this time. Please check your documents are valid.';
-      case 'under_review':
-        return 'Your application is being reviewed by our team. This typically takes 1-3 business days.';
-      case 'suspended':
-        return 'Your application has been suspended due to policy violations.';
-      default:
-        return 'Your application is pending review. We will notify you via email once a decision is made.';
+      case 'approved': return 'Your application has been approved. Your partner workspace is ready.';
+      case 'rejected': return reason || 'Your application was not approved at this time. Please check your submitted information.';
+      case 'under_review': return 'Your application is being reviewed by our team.';
+      case 'suspended': return 'Your application has been suspended. Contact support if you need help.';
+      default: return 'Your application is waiting for review. This page checks for updates automatically.';
     }
   };
 
   return (
     <View style={styles.root}>
       <Header />
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 92 }]}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 92 }]} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
-          <View style={styles.icon}>
-            {status === 'approved' ? (
-              <Icon name="check" size={48} color={C.green} />
-            ) : status === 'rejected' ? (
-              <Icon name="close" size={48} color={C.danger} />
-            ) : status === 'under_review' ? (
-              <Icon name="clock" size={48} color={C.yellow} />
-            ) : (
-              <Icon name="shield" size={48} color={C.yellow} />
-            )}
+          <View style={[styles.icon, status === 'approved' && styles.iconApproved, status === 'rejected' && styles.iconRejected]}>
+            {status === 'approved' ? <Icon name="check-circle" size={42} color={C.green} /> : status === 'rejected' ? <Icon name="close" size={42} color={C.danger} /> : status === 'under_review' ? <Icon name="clock" size={42} color={C.yellow} /> : <Icon name="shield" size={42} color={C.yellow} />}
           </View>
-
+          <Text style={styles.eyebrow}>PARTNER APPLICATION</Text>
           <Text style={styles.title}>{getStatusText()}</Text>
           <Text style={styles.message}>{getStatusMessage()}</Text>
-          <Text style={styles.help}>
-            {status === 'pending' && language === 'so'
-              ? 'Waa inka xii fikir doonto inka fikirkaaga ' + (user?.role === 'merchant' ? 'Walaal' : 'Waaliba') + ' u keydhaa.'
-              : 'Need help? Contact support@somalidash.com'}
-          </Text>
+          {checking ? <View style={styles.checking}><ActivityIndicator size="small" color={C.red} /><Text style={styles.checkingText}>Checking for updates…</Text></View> : null}
+          {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
+          <View style={styles.divider} />
+          <Text style={styles.help}>{status === 'pending' && language === 'so' ? 'Codsigaaga waa la helay. Waxaan si toos ah u hubinaynaa wixii isbeddel ah.' : 'You do not need to restart the app. Approval updates automatically.'}</Text>
+          <Text style={styles.support}>Need help? support@somalidash.com</Text>
         </View>
       </ScrollView>
     </View>
@@ -123,26 +106,19 @@ export default function ApplicationStatusScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bgSofter },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  card: {
-    backgroundColor: C.white,
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: C.line,
-    alignItems: 'center',
-  },
-  icon: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: C.bgSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  title: { fontSize: 22, fontWeight: '900', color: C.ink, textAlign: 'center', marginBottom: 12 },
-  message: { fontSize: 14, color: C.muted, textAlign: 'center', lineHeight: 20, marginBottom: 16 },
-  help: { fontSize: 12, color: C.muted, textAlign: 'center', fontStyle: 'italic' },
+  root: { flex: 1, backgroundColor: '#F5F6F8' },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 18 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, borderWidth: 1, borderColor: '#E8EBEF', alignItems: 'center' },
+  icon: { width: 88, height: 88, borderRadius: 28, backgroundColor: '#FFF5E3', alignItems: 'center', justifyContent: 'center', marginBottom: 17 },
+  iconApproved: { backgroundColor: '#EAF7EF' },
+  iconRejected: { backgroundColor: '#FFF0EC' },
+  eyebrow: { color: C.red, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
+  title: { color: '#20232B', fontSize: 23, fontWeight: '900', textAlign: 'center', marginTop: 9 },
+  message: { color: '#77818D', fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 9 },
+  checking: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 17 },
+  checkingText: { color: '#737D89', fontSize: 11, fontWeight: '700' },
+  error: { color: C.danger, fontSize: 10, textAlign: 'center', marginTop: 12 },
+  divider: { height: 1, backgroundColor: '#EEF0F3', alignSelf: 'stretch', marginTop: 20, marginBottom: 15 },
+  help: { color: '#69737F', fontSize: 11, lineHeight: 17, textAlign: 'center' },
+  support: { color: '#9AA2AC', fontSize: 10, marginTop: 12 },
 });
