@@ -158,7 +158,7 @@ export function LocationSheet() {
     <Modal visible transparent animationType="slide" onRequestClose={closeOverlay} statusBarTranslucent>
       <Sheet
         testID="location-sheet"
-        title="Choose your location"
+        title={language === 'so' ? 'Dooro goobtaada' : 'Choose your location'}
         titleTestID="location-title"
         onClose={closeOverlay}
         maxWidth={580}
@@ -170,8 +170,8 @@ export function LocationSheet() {
       >
         <Segmented
           options={[
-            { key: 'delivery', label: 'Delivery', icon: 'scooter' },
-            { key: 'pickup', label: 'Pickup', icon: 'bag' },
+            { key: 'delivery', label: language === 'so' ? 'Gaarsiin' : 'Delivery', icon: 'scooter' },
+            { key: 'pickup', label: language === 'so' ? 'Qaado' : 'Pickup', icon: 'bag' },
           ]}
           value={mode}
           onChange={onMode}
@@ -184,7 +184,7 @@ export function LocationSheet() {
             accessibilityLabel="Search for an address or city"
             value={query}
             onChangeText={setQuery}
-            placeholder={delivery ? 'Enter a delivery address or city' : 'Search for a city or neighborhood'}
+            placeholder={delivery ? (language === 'so' ? 'Geli cinwaan ama magaalo' : 'Enter a delivery address or city') : (language === 'so' ? 'Raadi magaalo ama xaafad' : 'Search for a city or neighborhood')}
             placeholderTextColor="#8A8A8A"
             autoCapitalize="none"
             autoCorrect={false}
@@ -201,7 +201,7 @@ export function LocationSheet() {
           <>
             {!q ? (
               <>
-                <Text style={styles.sectionLabel}>Saved addresses</Text>
+                <Text style={styles.sectionLabel}>{language === 'so' ? 'Cinwaanada kaydsan' : 'Saved addresses'}</Text>
                 {[...savedAddresses, ...catalog.SAVED_ADDRESSES].filter((a, index, list) => list.findIndex((x) => x.address === a.address && x.cityId === a.cityId) === index).map((a) => {
                   const active =
                     location.mode === 'delivery' && location.address === a.address && location.cityId === a.cityId;
@@ -299,11 +299,11 @@ export function LocationSheet() {
               </>
             ) : null}
 
-            <Text style={styles.sectionLabel}>{q ? 'Or browse a city' : 'Popular cities'}</Text>
+            <Text style={styles.sectionLabel}>{language === 'so' ? (q ? 'Ama raadi magaalo' : 'Magaalooyinka caanka ah') : (q ? 'Or browse a city' : 'Popular cities')}</Text>
             {cityGrid}
             {towns.length ? (
               <>
-                <Text style={styles.sectionLabel}>Choose a town or district in {city.name}</Text>
+                <Text style={styles.sectionLabel}>{language === 'so' ? 'Dooro degmo ama xaafad ku taal ' : 'Choose a town or district in '}{city.name}</Text>
                 <View style={styles.townGrid}>
                   {towns.map((town) => (
                     <Pressable
@@ -320,7 +320,7 @@ export function LocationSheet() {
               </>
             ) : null}
             <Pressable onPress={confirmCity} accessibilityRole="button" style={styles.confirmLocation}>
-              <Text style={styles.confirmLocationText}>Use {townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
+              <Text style={styles.confirmLocationText}>{language === 'so' ? 'Isticmaal ' : 'Use '}{townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
               <Icon name="chevron-right" size={18} color={C.white} />
             </Pressable>
           </>
@@ -356,8 +356,7 @@ export function LocationSheet() {
         <View style={styles.hint}>
           <Icon name="info" size={17} color={C.muted} />
           <Text style={styles.hintText}>
-            This is a demo — no real address is stored or sent anywhere. Pick a saved address, a suggestion or a city to
-            refresh your feed.
+            {language === 'so' ? 'Dooro cinwaan kaydsan, meel la soo jeediyay, magaalo ama degmo si aad u cusboonaysiiso dukaamada kuu muuqda.' : 'Choose a saved address, suggestion, city or town to refresh the stores shown in your feed.'}
           </Text>
         </View>
       </ScrollView>
