@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useLocalSearchParams, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../../components/Icon';
-import { useApp } from '../../../store/AppContext';
 import { supabase } from '../../../lib/supabase';
 import { C } from '../../../theme';
 
@@ -27,7 +26,6 @@ type LiveOrder = {
 
 export default function CustomerOrderScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { toast } = useApp();
   const insets = useSafeAreaInsets();
   const [order, setOrder] = useState<LiveOrder | null>(null);
   const [pin, setPin] = useState<string | null>(null);
@@ -80,7 +78,7 @@ export default function CustomerOrderScreen() {
       <View style={styles.success}><View style={styles.successIcon}><Icon name="check" size={25} color={C.white} /></View><Text style={styles.kicker}>ORDER PLACED</Text><Text style={styles.successTitle}>Your test order is in.</Text><Text style={styles.successMuted}>No payment was taken. This order is now available to approved dashers.</Text></View>
       <View style={styles.card}>
         <Text style={styles.label}>ORDER NUMBER</Text><Text style={styles.orderNumber}>{order.order_number}</Text>
-        <View style={styles.statusRow}><View style={styles.liveDot} /><View style={{ flex: 1 }}><Text style={styles.statusTitle}>{status}</Text><Text style={styles.mutedSmall}>Live delivery status</Text></View><Icon name="refresh-cw" size={17} color={C.red} /></View>
+        <View style={styles.statusRow}><View style={styles.liveDot} /><View style={{ flex: 1 }}><Text style={styles.statusTitle}>{status}</Text><Text style={styles.mutedSmall}>Live delivery status</Text></View><Icon name="clock" size={17} color={C.red} /></View>
         <View style={styles.rule} />
         <Text style={styles.sectionTitle}>{order.stores?.name || 'Store'}</Text>
         <Text style={styles.muted}>{order.stores?.address || ''}</Text>
