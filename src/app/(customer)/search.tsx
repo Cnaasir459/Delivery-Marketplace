@@ -8,7 +8,7 @@ import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 
 export default function CustomerSearchScreen() {
-  const { catalog, location, openLocation, language } = useApp();
+  const { catalog, browseLocation, openBrowseLocation, language } = useApp();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [storeIds, setStoreIds] = useState<string[]>([]);
@@ -17,10 +17,10 @@ export default function CustomerSearchScreen() {
   const loadStores = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.from('stores').select('id')
-      .eq('city', location.city).eq('status', 'approved').eq('is_open', true);
+      .eq('city', browseLocation.city).eq('status', 'approved').eq('is_open', true);
     setStoreIds(error ? [] : (data || []).map((row) => row.id));
     setLoading(false);
-  }, [location.city]);
+  }, [browseLocation.city]);
 
   useEffect(() => { void loadStores(); }, [loadStores]);
 
@@ -45,11 +45,11 @@ export default function CustomerSearchScreen() {
         {query ? <Pressable onPress={() => setQuery('')}><Icon name="close" size={17} color={C.muted} /></Pressable> : null}
       </View>
 
-      <Pressable onPress={openLocation} style={styles.locationCard}>
+      <Pressable onPress={openBrowseLocation} style={styles.locationCard}>
         <View style={styles.locationIcon}><Icon name="pin" size={19} color={C.red} /></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.locationLabel}>{language === 'so' ? 'KA BAADHO MAGAALO AMA DEGMADA' : 'BROWSE BY CITY OR TOWN'}</Text>
-          <Text style={styles.locationValue}>{location.town ? location.town + ', ' : ''}{location.city}, {location.state}</Text>
+          <Text style={styles.locationValue}>{browseLocation.town ? browseLocation.town + ', ' : ''}{browseLocation.city}, {browseLocation.state}</Text>
           <Text style={styles.locationHint}>{language === 'so' ? 'Taabo si aad u beddesho meesha aad wax ka dalbanayso.' : 'Choose where you want to see available stores.'}</Text>
         </View>
         <Icon name="chevron-right" size={19} color={C.ink} />
