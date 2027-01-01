@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestaurantCard } from '../../components/RestaurantCard';
 import { Icon } from '../../components/Icon';
@@ -43,11 +42,11 @@ export default function CustomerSearchScreen() {
       <View style={styles.searchBox}>
         <Icon name="search" size={19} color={C.muted} />
         <TextInput value={query} onChangeText={setQuery} placeholder={language === 'so' ? 'Raadi cunto ama maqaayad' : 'Restaurants, dishes, cuisines'} placeholderTextColor={C.muted} style={styles.input} returnKeyType="search" />
-        {query ? <Pressable onPress={() => setQuery('')}><Icon name="x" size={17} color={C.muted} /></Pressable> : null}
+        {query ? <Pressable onPress={() => setQuery('')}><Icon name="close" size={17} color={C.muted} /></Pressable> : null}
       </View>
 
       <Pressable onPress={openLocation} style={styles.locationCard}>
-        <View style={styles.locationIcon}><Icon name="map-pin" size={19} color={C.red} /></View>
+        <View style={styles.locationIcon}><Icon name="pin" size={19} color={C.red} /></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.locationLabel}>{language === 'so' ? 'KA BAADHO MAGAALO AMA DEGMADA' : 'BROWSE BY CITY OR TOWN'}</Text>
           <Text style={styles.locationValue}>{location.town ? location.town + ', ' : ''}{location.city}, {location.state}</Text>
@@ -66,7 +65,7 @@ export default function CustomerSearchScreen() {
         <View style={{ gap: 14 }}>{results.map((r) => <RestaurantCard key={r.id} restaurant={r} catalog={catalog} coverHeight={170} />)}</View>
       ) : (
         <View style={styles.empty}>
-          <Icon name="store" size={27} color={C.muted} />
+          <Icon name="bag" size={27} color={C.muted} />
           <Text style={styles.emptyTitle}>{language === 'so' ? 'Wax natiijo ah lama helin' : 'No matching stores yet'}</Text>
           <Text style={styles.emptyText}>{language === 'so' ? 'Isku day magaalo kale ama beddel erayga raadinta.' : 'Try another city or a different search.'}</Text>
           <Pressable onPress={openLocation} style={styles.choose}><Text style={styles.chooseText}>{language === 'so' ? 'Dooro magaalo ama degmo' : 'Choose a city or town'}</Text></Pressable>
