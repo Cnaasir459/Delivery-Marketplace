@@ -35,7 +35,7 @@ export function IdentityDocumentPreview({ applicationData }: Props) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Identity documents</Text>
-      <Text style={styles.subtitle}>{documents?.type === 'passport' ? 'Passport' : documents?.type === 'national_id' ? 'National ID (NIRA)' : 'Not submitted'}</Text>
+      <Text style={styles.subtitle}>{documents?.type === 'passport' ? 'Passport' : documents?.type === 'national_id' ? 'National ID (NIRA / Somali ID)' : 'Not submitted'}</Text>
       {loading ? <ActivityIndicator color="#D83B32" /> : error ? <Text style={styles.empty}>{error}</Text> : !documents?.front_path ? (
         <Text style={styles.empty}>Applicant has not uploaded identity documents.</Text>
       ) : (
