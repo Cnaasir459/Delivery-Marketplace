@@ -9,6 +9,7 @@ type StoreRow = {
   id: string;
   name: string;
   address: string;
+  city: string;
   latitude: number | null;
   longitude: number | null;
 };
@@ -16,7 +17,13 @@ type StoreRow = {
 type StorePin = { latitude: number; longitude: number };
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-const MOGADISHU_CENTER: StorePin = { latitude: 2.0469, longitude: 45.3182 };
+const CITY_CENTERS: Record<string, StorePin> = {
+  mogadishu: { latitude: 2.0469, longitude: 45.3182 },
+  afgooye: { latitude: 2.1381, longitude: 45.1212 },
+  afgoye: { latitude: 2.1381, longitude: 45.1212 },
+  wanlaweyn: { latitude: 2.6200, longitude: 44.9000 },
+  walaweyn: { latitude: 2.6200, longitude: 44.9000 },
+};
 
 export default function MerchantSettings() {
   const { user, toast } = useApp();
@@ -34,7 +41,7 @@ export default function MerchantSettings() {
     }
     const { data, error: fetchError } = await supabase
       .from('stores')
-      .select('id,name,address,latitude,longitude')
+      .select('id,name,address,city,latitude,longitude')
       .eq('owner_id', user.id)
       .maybeSingle();
     if (fetchError) {
@@ -70,7 +77,7 @@ export default function MerchantSettings() {
     toast('Shop map pin saved.');
   };
 
-  const center = selectedPin || MOGADISHU_CENTER;
+  const center = selectedPin || CITY_CENTERS[(store?.city || '').trim().toLowerCase()] || CITY_CENTERS.mogadishu;
 
   return (
     <View style={styles.root}>
@@ -103,7 +110,7 @@ export default function MerchantSettings() {
                 }
               }}
             >
-              <Camera initialViewState={{ center: [center.longitude, center.latitude], zoom: selectedPin ? 16 : 12 }} />
+              <Camera initialViewState={{ center: [center.longitude, center.latitude], zoom: selectedPin ? 16 : 14 }} />
               {selectedPin ? (
                 <Marker id="merchant-store-pin" lngLat={[selectedPin.longitude, selectedPin.latitude]}>
                   <View style={styles.marker}><View style={styles.markerDot} /></View>
