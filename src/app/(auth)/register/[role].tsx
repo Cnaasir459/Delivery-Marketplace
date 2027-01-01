@@ -60,7 +60,7 @@ export default function RoleRegistrationScreen() {
       setSuccess(
         role === 'customer'
           ? 'Account created. Check your email to confirm your account.'
-          : 'Account created. Confirm your email, then sign in. You must upload the front and back of your national ID or the photo page of your passport from Application Status before your application can be reviewed.'
+          : 'Account created. Confirm your email, then sign in. You must upload the front and back of your national ID or passport from Application Status before your application can be reviewed.'
       );
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Registration failed.');
