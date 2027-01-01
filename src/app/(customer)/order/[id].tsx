@@ -21,7 +21,7 @@ type LiveOrder = {
   customer_note: string | null;
   stores?: { name?: string; address?: string } | null;
   order_items?: Array<{ name: string; quantity: number; unit_price: number }>;
-  deliveries?: Array<{ id: string; status: string }>;
+  deliveries?: Array<{ id: string; status: string }> | { id: string; status: string } | null;
 };
 
 export default function CustomerOrderScreen() {
@@ -33,7 +33,7 @@ export default function CustomerOrderScreen() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    if (!id) return;
+    if (!id) { setError('Missing order ID.'); setLoading(false); return; }
     const { data, error: fetchError } = await supabase.from('orders')
       .select('id,order_number,status,created_at,delivery_address,delivery_city,delivery_town,delivery_region,subtotal,delivery_fee,total,customer_note,stores(name,address),order_items(name,quantity,unit_price),deliveries(id,status)')
       .eq('id', id).maybeSingle();
@@ -44,7 +44,7 @@ export default function CustomerOrderScreen() {
     }
     const live = data as unknown as LiveOrder;
     setOrder(live);
-    const delivery = live.deliveries?.[0];
+    const delivery = Array.isArray(live.deliveries) ? live.deliveries[0] : live.deliveries;
     if (delivery?.id) {
       const { data: pinRow } = await supabase.from('delivery_pins').select('pin').eq('delivery_id', delivery.id).maybeSingle();
       setPin(pinRow?.pin || null);
@@ -65,7 +65,7 @@ export default function CustomerOrderScreen() {
   if (loading) return <View style={styles.center}><ActivityIndicator color={C.red} /><Text style={styles.muted}>Loading your order…</Text></View>;
   if (!order) return <View style={styles.center}><Text style={styles.title}>Order unavailable</Text><Text style={styles.muted}>{error}</Text><Pressable onPress={() => router.replace('/(customer)' as any)} style={styles.primary}><Text style={styles.primaryText}>Back to home</Text></Pressable></View>;
 
-  const deliveryStatus = order.deliveries?.[0]?.status || 'offered';
+  const deliveryStatus = (Array.isArray(order.deliveries) ? order.deliveries[0]?.status : order.deliveries?.status) || 'offered';
   const statusLabel: Record<string, string> = {
     offered: 'Finding a dasher', accepted: 'Dasher accepted', traveling_to_pickup: 'Dasher heading to store',
     arrived_at_pickup: 'Dasher at store', picked_up: 'Order picked up', traveling_to_customer: 'On the way to you',
