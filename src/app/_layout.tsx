@@ -21,6 +21,7 @@ import { AppProvider } from '../store/AppContext';
 import { ToastHost } from '../components/ToastHost';
 import { GlobalOverlays } from '../components/GlobalOverlays';
 import { SplashGate } from '../components/SplashGate';
+import { PushRegistration } from '../components/PushRegistration';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -28,6 +29,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppProvider>
+        <PushRegistration />
         <StatusBar style="dark" />
         <View style={{ flex: 1, backgroundColor: '#fff' }}>
           <Slot />
