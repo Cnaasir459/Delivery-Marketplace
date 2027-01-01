@@ -90,7 +90,9 @@ export default function CheckoutScreen() {
   useEffect(() => {
     if (!hydrated || co || doneRef.current) return;
     if (!hasCart) return;
-    const initial = buildCheckout(user ? user.name : '', location);
+    const checkoutLocation = isDemoStore ? { ...location, mode: 'delivery' as const } : location;
+    const initial = buildCheckout(user ? user.name : '', checkoutLocation);
+    if (isDemoStore && !initial.details.address) initial.details.address = [location.town, location.city].filter(Boolean).join(', ');
     initial.details.phone = user?.phone || '';
     setCo(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -212,7 +214,7 @@ export default function CheckoutScreen() {
     const cur = coRef.current;
     if (!cur || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
     if (cur.step === 1) {
-      const pickup = location.mode === 'pickup';
+      const pickup = isDemoStore ? false : location.mode === 'pickup';
       const e = validateDetails(cur.details, pickup);
       if (Object.keys(e).length) {
         setCo({ ...cur, errors: e });
