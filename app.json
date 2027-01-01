@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "SomaliDash",
+    "slug": "somalidash",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -35,7 +35,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow SomaliDash to use your location for delivery-area selection and live tracking while an active delivery is in progress."
+          "locationWhenInUsePermission": "Allow SomaliDash to use your location for delivery-area selection and live tracking while an active delivery is in progress.",
+          "locationAlwaysAndWhenInUsePermission": "Allow SomaliDash to share your live location with the customer only while you have an active delivery, including when the app is in the background.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
