@@ -35,7 +35,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow SomaliDash to use your location for accurate city and delivery-area selection."
+          "locationWhenInUsePermission": "Allow SomaliDash to use your location for delivery-area selection and live tracking while an active delivery is in progress."
         }
       ],
       [
