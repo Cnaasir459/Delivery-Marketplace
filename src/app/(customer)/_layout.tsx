@@ -47,6 +47,8 @@ export default function CustomerLayout() {
         <Stack.Screen name="orders" options={{ title: 'Your orders' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Order details' }} />
         <Stack.Screen name="restaurant/[id]" options={{ title: 'Restaurant' }} />
+        <Stack.Screen name="category/[id]" options={{ title: 'Marketplace category' }} />
+        <Stack.Screen name="store/[id]" options={{ title: 'Store' }} />
         <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
         <Stack.Screen name="confirmation" options={{ title: 'Order Confirmed' }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
