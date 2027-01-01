@@ -20,12 +20,14 @@ export function DasherNav() {
   
   const dashboard = pathname === '/(dasher)' || pathname === '/(dasher)/' || pathname === '/(dasher)/dashboard';
   const deliveries = pathname.startsWith('/(dasher)/deliveries') || pathname.startsWith('/(dasher)/delivery/');
+  const history = pathname === '/(dasher)/history';
   const earnings = pathname === '/(dasher)/earnings';
   const profile = pathname === '/(dasher)/profile';
 
   const navItems = [
     { key: 'dashboard', label: t(language, 'dashboard'), icon: 'home' as const, active: dashboard },
     { key: 'deliveries', label: t(language, 'deliveries'), icon: 'bag' as const, active: deliveries },
+    { key: 'history', label: 'History', icon: 'clock' as const, active: history },
     { key: 'earnings', label: t(language, 'earnings'), icon: 'bolt' as const, active: earnings },
     { key: 'profile', label: t(language, 'profile'), icon: 'user' as const, active: profile },
   ];
