@@ -7,10 +7,10 @@ import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
 
 const stats = [
-  { title: 'Total users', value: '15,420', icon: 'user', tone: 'blue' as const },
-  { title: 'Active merchants', value: '842', icon: 'bag', tone: 'orange' as const },
-  { title: 'Active dashers', value: '1,234', icon: 'scooter', tone: 'green' as const },
-  { title: 'Total orders', value: '45,231', icon: 'bag-fill', tone: 'purple' as const },
+  { title: 'Total users', value: '—', icon: 'user', tone: 'blue' as const },
+  { title: 'Active merchants', value: '—', icon: 'bag', tone: 'orange' as const },
+  { title: 'Active dashers', value: '—', icon: 'scooter', tone: 'green' as const },
+  { title: 'Total orders', value: '—', icon: 'bag-fill', tone: 'purple' as const },
 ];
 
 export default function AdminOverview() {
@@ -52,8 +52,8 @@ export default function AdminOverview() {
         </View>
 
         <View style={styles.sectionHeader}>
-          <View><Text style={styles.sectionTitle}>Platform snapshot</Text><Text style={styles.sectionHint}>Key marketplace totals</Text></View>
-          <View style={styles.periodPill}><Text style={styles.periodText}>ALL TIME</Text></View>
+          <View><Text style={styles.sectionTitle}>Platform snapshot</Text><Text style={styles.sectionHint}>Live totals will appear when reporting is connected</Text></View>
+          <View style={styles.periodPill}><Text style={styles.periodText}>LIVE DATA</Text></View>
         </View>
         <View style={styles.statsGrid}>
           {stats.map((item) => (
