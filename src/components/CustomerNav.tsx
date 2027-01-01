@@ -19,9 +19,9 @@ export function CustomerNav() {
   const params = useGlobalSearchParams<{ view?: string }>();
   const { openCart, language } = useApp();
   
+  const saved = pathname.includes('saved') || params.view === 'saved';
   const home = (pathname === '/(customer)' || pathname === '/(customer)/') && !saved;
   const account = pathname.startsWith('/(customer)/account') || pathname.startsWith('/account');
-  const saved = pathname.includes('saved') || params.view === 'saved';
   const search = pathname.startsWith('/(customer)/search') || pathname.startsWith('/search');
 
   const goHome = () => router.replace('/(customer)' as any);
