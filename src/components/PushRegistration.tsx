@@ -81,7 +81,7 @@ export function PushRegistration() {
       cancelled = true;
       appState.remove();
     };
-  }, [user?.id, toast]);
+  }, [user?.id, user?.role, toast]);
 
   // If remote push is not configured on this build yet, still surface new
   // notifications immediately while the app is open.
