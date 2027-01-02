@@ -27,7 +27,6 @@ export function DasherNav() {
     { key: 'history', label: 'History', icon: 'clock' as const, active: history, href: '/(dasher)/history' },
     { key: 'earnings', label: 'Earnings', icon: 'bolt' as const, active: earnings, href: '/(dasher)/earnings' },
     { key: 'profile', label: 'Profile', icon: 'user' as const, active: profile, href: '/(dasher)/profile' },
-    { key: 'assistant', label: 'AI', icon: 'chat' as const, active: pathname === '/(dasher)/assistant', href: '/(dasher)/assistant' },
   ];
 
   return (
@@ -79,6 +78,6 @@ const styles = StyleSheet.create({
   item: { flex: 1, minWidth: 0, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
   iconWrap: { width: 38, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: C.red },
-  label: { fontSize: 10.5, fontWeight: '700', color: C.muted },
+  label: { fontSize: 10, fontWeight: '700', color: C.muted },
   labelActive: { color: C.ink },
 });
