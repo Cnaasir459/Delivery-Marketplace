@@ -27,6 +27,7 @@ type Delivery = {
     delivery_longitude: number | null;
     total: number;
     customer_note: string | null;
+    is_test_order: boolean;
     stores?: { name?: string; address?: string; latitude?: number | null; longitude?: number | null } | null;
     order_items?: Array<{ name: string; quantity: number; unit_price: number }>;
   } | null;
@@ -63,7 +64,7 @@ export default function DasherDeliveries() {
       return;
     }
     const { data, error } = await supabase.from('deliveries')
-      .select('id,status,created_at,order_id,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,orders!inner(order_number,delivery_address,delivery_city,delivery_town,delivery_latitude,delivery_longitude,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price))')
+      .select('id,status,created_at,order_id,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,orders!inner(order_number,delivery_address,delivery_city,delivery_town,delivery_latitude,delivery_longitude,total,customer_note,is_test_order,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price))')
       .or('dasher_id.eq.' + profile.id + ',and(dasher_id.is.null,status.eq.offered)')
       .order('created_at', { ascending: false });
     if (error) {
@@ -293,6 +294,7 @@ function DeliveryCard({ delivery, pin, setPin, onAction, busy, currentLocation }
   return (
     <View style={styles.deliveryCard}>
       <View style={styles.cardTop}><View style={styles.orderCopy}><Text style={styles.orderNumber}>{order?.order_number || 'Order'}</Text><Text style={styles.storeName}>{order?.stores?.name || 'Store'}</Text></View><View style={[styles.badge, delivery.status === 'offered' && styles.badgeNew]}><Text style={styles.badgeText}>{label[delivery.status] || delivery.status.toUpperCase()}</Text></View></View>
+      {order?.is_test_order ? <View style={styles.testOrder}><Text style={styles.testOrderText}>DEMO TEST ORDER · NO PAYMENT</Text></View> : null}
       <View style={styles.addressRow}><Icon name="pin" size={16} color={C.red} /><Text style={styles.address}>{[order?.delivery_address, order?.delivery_town, order?.delivery_city].filter(Boolean).join(', ')}</Text></View>
       <View style={styles.pickupRow}><Icon name="bag" size={15} color={C.muted} /><Text style={styles.pickupText}>Pickup: {order?.stores?.address || order?.stores?.name || 'Store location'}</Text></View>
       {!['offered', 'delivered', 'cancelled'].includes(delivery.status) ? (
@@ -344,6 +346,8 @@ const styles = StyleSheet.create({
   storeName: { color: C.muted, fontSize: 11, marginTop: 3 },
   badge: { backgroundColor: '#EEF0F3', borderRadius: 7, paddingHorizontal: 8, paddingVertical: 5 },
   badgeNew: { backgroundColor: '#FFF0EC' },
+  testOrder: { alignSelf: 'flex-start', backgroundColor: '#FFF4E5', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
+  testOrderText: { color: '#8A4B08', fontSize: 8, fontWeight: '900', letterSpacing: 0.4 },
   badgeText: { color: C.red, fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
   addressRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
   address: { color: C.ink2, fontSize: 12, lineHeight: 17, flex: 1 },
