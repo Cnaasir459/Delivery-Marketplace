@@ -89,7 +89,8 @@ export default function RestaurantScreen() {
   }
 
   const c = cuisineOf(catalog, restaurant);
-  const pickup = location.mode === 'pickup';
+  const demoStore = restaurant.id === '00000000-0000-4000-8000-000000000501';
+  const pickup = !demoStore && location.mode === 'pickup';
   const fav = favorites.includes(restaurant.id);
   const sameRest = cart.restaurantId === restaurant.id;
   const totals = totalsFor(sameRest ? restaurant : null);
@@ -141,11 +142,15 @@ export default function RestaurantScreen() {
                   {restaurant.name}
                 </Text>
                 <View style={styles.metaRow}>
-                  <View style={styles.rating}>
-                    <Icon name="star" size={15} color={C.ink} />
-                    <Text style={styles.ratingNum}>{restaurant.rating.toFixed(1)}</Text>
-                    <Text style={styles.metaText}>({fmtReviews(restaurant.reviews)} ratings)</Text>
-                  </View>
+                  {demoStore ? (
+                    <Text style={styles.metaText}>· DEMO TEST MERCHANT</Text>
+                  ) : (
+                    <View style={styles.rating}>
+                      <Icon name="star" size={15} color={C.ink} />
+                      <Text style={styles.ratingNum}>{restaurant.rating.toFixed(1)}</Text>
+                      <Text style={styles.metaText}>({fmtReviews(restaurant.reviews)} ratings)</Text>
+                    </View>
+                  )}
                   <Text style={styles.metaText}>· {restaurant.price}</Text>
                   <Text style={styles.metaText}>· {c.label}</Text>
                   <Text style={styles.metaText}>· {restaurant.distance.toFixed(1)} km away</Text>
@@ -166,8 +171,8 @@ export default function RestaurantScreen() {
                   <Icon name={fav ? 'heart-fill' : 'heart'} size={19} color={fav ? C.red : C.ink} />
                 </Pressable>
                 <View style={styles.openNow}>
-                  <View style={styles.greenDot} />
-                  <Text style={styles.openText}>Open now</Text>
+                  <View style={[styles.greenDot, !demoStore && { backgroundColor: C.muted2 }]} />
+                  <Text style={styles.openText}>{demoStore ? 'Test orders open' : 'Preview only'}</Text>
                 </View>
               </View>
             </View>
@@ -177,6 +182,15 @@ export default function RestaurantScreen() {
               {restaurant.fee === 0 ? ' · Free delivery' : ' · ' + money(restaurant.fee) + ' delivery fee'}
               {restaurant.dashPass ? ' · DashPass' : ''}
             </Text>
+
+            <View style={styles.demoNotice}>
+              <Icon name="info" size={16} color={C.redInk} />
+              <Text style={styles.demoNoticeText}>
+                {demoStore
+                  ? 'This is a temporary test merchant. Orders are sent to the dasher app and no payment is taken.'
+                  : 'Store preview only. Live mobile-money payment verification is not connected, so ordering is disabled.'}
+              </Text>
+            </View>
 
             {restaurant.offer ? (
               <View style={styles.offer}>
@@ -359,6 +373,8 @@ const styles = StyleSheet.create({
   greenDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#1E9E5A' },
   openText: { fontSize: 13, fontWeight: '800', color: C.greenInk },
   addr: { fontSize: 14, color: C.muted, marginTop: 10, lineHeight: 20 },
+  demoNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: C.red50, borderRadius: 12, padding: 11, marginTop: 12 },
+  demoNoticeText: { flex: 1, color: C.redInk, fontSize: 11, lineHeight: 16, fontWeight: '700' },
   offer: {
     flexDirection: 'row',
     alignItems: 'center',

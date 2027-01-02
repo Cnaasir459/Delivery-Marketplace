@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { currentCity, locationFromSaved, locationFromSuggestion, townsFor } from '../lib/location';
@@ -9,11 +9,24 @@ import { Segmented } from './Controls';
 import { Sheet } from './Sheet';
 
 export function LocationSheet() {
-  const { catalog, location, applyLocation, closeOverlay, savedAddresses, saveAddress, language } = useApp();
+  const { catalog, location, browseLocation, overlay, applyLocation, applyBrowseLocation, closeOverlay, savedAddresses, saveAddress, language } = useApp();
+  const browsing = overlay?.type === 'location' && overlay.purpose === 'browse';
+  const activeLocation = browsing ? browseLocation : location;
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<'delivery' | 'pickup'>(location.mode);
-  const [cityId, setCityId] = useState(location.cityId);
-  const [townId, setTownId] = useState(location.townId);
+  const [mode, setMode] = useState<'delivery' | 'pickup'>(activeLocation.mode);
+  const [cityId, setCityId] = useState(activeLocation.cityId);
+  const [townId, setTownId] = useState(activeLocation.townId);
+
+  useEffect(() => {
+    setMode(activeLocation.mode);
+    setCityId(activeLocation.cityId);
+    setTownId(activeLocation.townId);
+  }, [activeLocation.cityId, activeLocation.mode, activeLocation.townId]);
+
+  const commitLocation = (next: Parameters<typeof applyLocation>[0]) => {
+    if (browsing) applyBrowseLocation(next);
+    else applyLocation(next);
+  };
   const [query, setQuery] = useState('');
   const [manualAddress, setManualAddress] = useState('');
   const [manualApt, setManualApt] = useState('');
@@ -32,27 +45,15 @@ export function LocationSheet() {
   const selectCity = (id: string) => {
     setCityId(id);
     setTownId('');
-    const selected = catalog.CITIES.find((item) => item.id === id);
-    if (!selected) return;
-    applyLocation({
-      mode,
-      cityId: selected.id,
-      city: selected.name,
-      town: '',
-      townId: '',
-      state: selected.state,
-      zip: selected.zip,
-      address: mode === 'delivery' ? selected.name : '',
-      apt: '',
-      label: '',
-    });
+    // Keep the sheet open so the customer can choose a town or district
+    // before confirming the new browsing location.
   };
 
   const confirmCity = () => {
     const selected = catalog.CITIES.find((item) => item.id === cityId);
     if (!selected) return;
     const town = towns.find((item) => item.id === townId);
-    applyLocation({
+    commitLocation({
       mode,
       cityId: selected.id,
       city: selected.name,
@@ -84,7 +85,7 @@ export function LocationSheet() {
 
   const pickTyped = () => {
     const c = currentCity(catalog, { cityId });
-    applyLocation({
+    commitLocation({
       mode: 'delivery',
       cityId: c.id,
       address: query.trim(),
@@ -118,7 +119,7 @@ export function LocationSheet() {
       zip: selected.zip,
       cityId: selected.id,
     });
-    applyLocation({
+    commitLocation({
       mode: 'delivery',
       cityId: selected.id,
       city: selected.name,
@@ -170,7 +171,7 @@ export function LocationSheet() {
     <Modal visible transparent animationType="slide" onRequestClose={closeOverlay} statusBarTranslucent>
       <Sheet
         testID="location-sheet"
-        title="Choose your location"
+        title={language === 'so' ? 'Dooro goobtaada' : 'Choose your location'}
         titleTestID="location-title"
         onClose={closeOverlay}
         maxWidth={580}
@@ -182,8 +183,8 @@ export function LocationSheet() {
       >
         <Segmented
           options={[
-            { key: 'delivery', label: 'Delivery', icon: 'scooter' },
-            { key: 'pickup', label: 'Pickup', icon: 'bag' },
+            { key: 'delivery', label: language === 'so' ? 'Gaarsiin' : 'Delivery', icon: 'scooter' },
+            { key: 'pickup', label: language === 'so' ? 'Qaado' : 'Pickup', icon: 'bag' },
           ]}
           value={mode}
           onChange={onMode}
@@ -196,7 +197,7 @@ export function LocationSheet() {
             accessibilityLabel="Search for an address or city"
             value={query}
             onChangeText={setQuery}
-            placeholder={delivery ? 'Enter a delivery address or city' : 'Search for a city or neighborhood'}
+            placeholder={delivery ? (language === 'so' ? 'Geli cinwaan ama magaalo' : 'Enter a delivery address or city') : (language === 'so' ? 'Raadi magaalo ama xaafad' : 'Search for a city or neighborhood')}
             placeholderTextColor="#8A8A8A"
             autoCapitalize="none"
             autoCorrect={false}
@@ -213,10 +214,10 @@ export function LocationSheet() {
           <>
             {!q ? (
               <>
-                <Text style={styles.sectionLabel}>Saved addresses</Text>
+                <Text style={styles.sectionLabel}>{language === 'so' ? 'Cinwaanada kaydsan' : 'Saved addresses'}</Text>
                 {[...savedAddresses, ...catalog.SAVED_ADDRESSES].filter((a, index, list) => list.findIndex((x) => x.address === a.address && x.cityId === a.cityId) === index).map((a) => {
                   const active =
-                    location.mode === 'delivery' && location.address === a.address && location.cityId === a.cityId;
+                    activeLocation.mode === 'delivery' && activeLocation.address === a.address && activeLocation.cityId === a.cityId;
                   const loc = locationFromSaved(catalog, a.id);
                   return (
                     <Pressable
@@ -224,8 +225,8 @@ export function LocationSheet() {
                       testID={'loc-saved-' + a.id}
                       accessibilityRole="button"
                       onPress={() => {
-                        if (loc) applyLocation(loc);
-                        else applyLocation({
+                        if (loc) commitLocation(loc);
+                        else commitLocation({
                           mode: 'delivery',
                           cityId: a.cityId,
                           city: a.city,
@@ -282,7 +283,7 @@ export function LocationSheet() {
                       accessibilityRole="button"
                       onPress={() => {
                         const loc = locationFromSuggestion(catalog, idx);
-                        if (loc) applyLocation(loc);
+                        if (loc) commitLocation(loc);
                       }}
                       style={({ pressed }) => [styles.suggestItem, pressed && { opacity: 0.75 }]}
                     >
@@ -311,11 +312,11 @@ export function LocationSheet() {
               </>
             ) : null}
 
-            <Text style={styles.sectionLabel}>{q ? 'Or browse a city' : 'Popular cities'}</Text>
+            <Text style={styles.sectionLabel}>{language === 'so' ? (q ? 'Ama raadi magaalo' : 'Magaalooyinka caanka ah') : (q ? 'Or browse a city' : 'Popular cities')}</Text>
             {cityGrid}
             {towns.length ? (
               <>
-                <Text style={styles.sectionLabel}>Choose a town or district in {city.name}</Text>
+                <Text style={styles.sectionLabel}>{language === 'so' ? 'Dooro degmo ama xaafad ku taal ' : 'Choose a town or district in '}{city.name}</Text>
                 <View style={styles.townGrid}>
                   {towns.map((town) => (
                     <Pressable
@@ -332,7 +333,7 @@ export function LocationSheet() {
               </>
             ) : null}
             <Pressable onPress={confirmCity} accessibilityRole="button" style={styles.confirmLocation}>
-              <Text style={styles.confirmLocationText}>Use {townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
+              <Text style={styles.confirmLocationText}>{language === 'so' ? 'Isticmaal ' : 'Use '}{townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
               <Icon name="chevron-right" size={18} color={C.white} />
             </Pressable>
           </>
@@ -368,8 +369,7 @@ export function LocationSheet() {
         <View style={styles.hint}>
           <Icon name="info" size={17} color={C.muted} />
           <Text style={styles.hintText}>
-            This is a demo — no real address is stored or sent anywhere. Pick a saved address, a suggestion or a city to
-            refresh your feed.
+            {language === 'so' ? 'Dooro cinwaan kaydsan, meel la soo jeediyay, magaalo ama degmo si aad u cusboonaysiiso dukaamada kuu muuqda.' : 'Choose a saved address, suggestion, city or town to refresh the stores shown in your feed.'}
           </Text>
         </View>
       </ScrollView>

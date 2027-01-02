@@ -19,6 +19,7 @@ import { OrderAside } from '../components/checkout/Aside';
 import { PaymentStep } from '../components/checkout/PaymentStep';
 import { Steps } from '../components/checkout/Steps';
 import { Icon } from '../components/Icon';
+import type { MapPinCoordinate } from '../components/AddressPinPicker';
 import { findRestaurant } from '../lib/catalog';
 import { buildCheckout, validateDetails, type CheckoutDetails, type CheckoutState } from '../lib/checkout';
 import { nowIso } from '../lib/format';
@@ -38,6 +39,7 @@ import {
 } from '../lib/payment';
 import { maskPhone, phoneForProvider } from '../lib/phone';
 import { useApp } from '../store/AppContext';
+import { supabase } from '../lib/supabase';
 import { C } from '../theme';
 
 type DetailKey = keyof CheckoutDetails;
@@ -59,6 +61,7 @@ export default function CheckoutScreen() {
     user,
     totalsFor,
     placeOrder,
+    clearCart,
     toast,
     closeOverlay,
     openCart,
@@ -68,6 +71,9 @@ export default function CheckoutScreen() {
   const wide = width >= 980;
 
   const [co, setCo] = useState<CheckoutState | null>(null);
+  const [placingDemo, setPlacingDemo] = useState(false);
+  const [deliveryPin, setDeliveryPin] = useState<MapPinCoordinate | null>(null);
+  const isDemoStore = cart.restaurantId === '00000000-0000-4000-8000-000000000501';
   const coRef = useRef<CheckoutState | null>(null);
   coRef.current = co;
   const placeOrderRef = useRef(placeOrder);
@@ -86,9 +92,13 @@ export default function CheckoutScreen() {
   useEffect(() => {
     if (!hydrated || co || doneRef.current) return;
     if (!hasCart) return;
-    setCo(buildCheckout(user ? user.name : '', location));
+    const checkoutLocation = isDemoStore ? { ...location, mode: 'delivery' as const } : location;
+    const initial = buildCheckout(user ? user.name : '', checkoutLocation);
+    if (isDemoStore && !initial.details.address) initial.details.address = [location.town, location.city].filter(Boolean).join(', ');
+    initial.details.phone = user?.phone || '';
+    setCo(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, hasCart, co]);
+  }, [hydrated, hasCart, co, user, location]);
 
   // No cart (or unknown restaurant) → back to the feed, unless we just placed the order.
   useEffect(() => {
@@ -129,11 +139,11 @@ export default function CheckoutScreen() {
   }, [co]);
 
   const step = co ? co.step : 1;
-  const busy = step === 3 && !!co && (co.payment.phase === 'verifying' || co.payment.phase === 'verified');
+  const busy = placingDemo || (step === 3 && !!co && (co.payment.phase === 'verifying' || co.payment.phase === 'verified'));
 
   const goBack = useCallback(() => {
     const cur = coRef.current;
-    if (!cur || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
+    if (!cur || placingDemo || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
     if (cur.step > 1) {
       setCo({
         ...cur,
@@ -150,9 +160,10 @@ export default function CheckoutScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/');
     setTimeout(() => openCart(), 60);
-  }, [closeOverlay, openCart]);
+  }, [closeOverlay, openCart, placingDemo]);
 
   const updateDetails = (key: DetailKey, value: string) => {
+    if (key === 'address' || key === 'city' || key === 'state') setDeliveryPin(null);
     setCo((prev) => {
       if (!prev) return prev;
       return {
@@ -185,6 +196,7 @@ export default function CheckoutScreen() {
         d.instructions = 'Call when you arrive at the gate, please.';
         d.dropoff = 'hand';
       }
+      setDeliveryPin(null);
       setCo({ ...cur, details: d, errors: {} });
       toast('Demo details filled in.');
     } else if (which === 2) {
@@ -202,15 +214,55 @@ export default function CheckoutScreen() {
     }
   };
 
-  const next = () => {
+  const next = async () => {
     const cur = coRef.current;
     if (!cur || cur.payment.phase === 'verifying' || cur.payment.phase === 'verified') return;
     if (cur.step === 1) {
-      const pickup = location.mode === 'pickup';
+      const pickup = isDemoStore ? false : location.mode === 'pickup';
       const e = validateDetails(cur.details, pickup);
       if (Object.keys(e).length) {
         setCo({ ...cur, errors: e });
         toast('Please fix the highlighted fields.', 'error');
+        return;
+      }
+      if (!pickup && !deliveryPin) {
+        toast('Tap the map to pin your exact delivery address before continuing.', 'error');
+        return;
+      }
+      // Never run the local PIN simulator for a live merchant store. Until a
+      // provider integration confirms real payment server-side, live checkout
+      // must remain unavailable rather than creating a falsely-paid order.
+      if (!isDemoStore) {
+        toast('Live mobile-money payments are not connected yet. Ordering is disabled for this store until real payment verification is available.', 'error');
+        return;
+      }
+      if (isDemoStore) {
+        if (placingDemo) return;
+        setPlacingDemo(true);
+        const { data, error } = await supabase.rpc('create_customer_order', {
+          p_store_id: cart.restaurantId,
+          p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
+          p_delivery_address: [cur.details.address, cur.details.apt].filter(Boolean).join(', '),
+          p_delivery_city: cur.details.city || location.city,
+          p_delivery_town: location.town || null,
+          p_delivery_region: cur.details.state || location.state,
+          p_delivery_latitude: deliveryPin?.latitude ?? null,
+          p_delivery_longitude: deliveryPin?.longitude ?? null,
+          p_customer_note: cur.details.instructions || null,
+        });
+        setPlacingDemo(false);
+        if (error) {
+          toast(error.message || 'Could not place the demo order.', 'error');
+          return;
+        }
+        const created = data as { order_id?: string } | null;
+        if (!created?.order_id) {
+          toast('The order service returned no order ID. Please retry.', 'error');
+          return;
+        }
+        clearCart();
+        closeOverlay();
+        router.replace({ pathname: '/(customer)/order/[id]' as any, params: { id: created.order_id } });
         return;
       }
       setCo({ ...cur, step: 2, errors: {} });
@@ -348,7 +400,7 @@ export default function CheckoutScreen() {
           <View style={styles.secureBadge}>
             <Icon name="shield" size={15} color={C.muted} />
             <Text style={styles.secureText}>
-              Demo checkout — EVC Plus, Zaad &amp; Sahal are simulated; no real money moves
+              {isDemoStore ? 'Demo test order — no payment will be taken' : 'Demo checkout — EVC Plus, Zaad & Sahal are simulated; no real money moves'}
             </Text>
           </View>
         </View>
@@ -375,9 +427,12 @@ export default function CheckoutScreen() {
                   restaurant={restaurant}
                   onChange={updateDetails}
                   onDropoff={setDropoff}
+                  deliveryPin={deliveryPin}
+                  onDeliveryPinChange={setDeliveryPin}
                   onAutofill={() => autofill(1)}
                   onNext={next}
                   onBack={goBack}
+                  nextLabel={isDemoStore ? (placingDemo ? 'Placing test order…' : 'Place test order') : 'Continue to payment'}
                 />
               ) : step === 2 ? (
                 <PaymentStep

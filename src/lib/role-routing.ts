@@ -10,8 +10,8 @@ export type RoleRoutingUser = {
 
 export type RoleDestination =
   | '/(customer)'
-  | '/(merchant)'
-  | '/(dasher)'
+  | '/(merchant)/dashboard'
+  | '/(dasher)/dashboard'
   | '/(admin)/overview'
   | '/(auth)/account-suspended'
   | '/(auth)/application-status';
@@ -27,7 +27,7 @@ export function roleDestination(user: RoleRoutingUser): RoleDestination {
   if (user.role === 'customer') return '/(customer)';
   if (user.role === 'admin') return '/(admin)/overview';
   if (user.applicationStatus === 'approved') {
-    return user.role === 'merchant' ? '/(merchant)' : '/(dasher)';
+    return user.role === 'merchant' ? '/(merchant)/dashboard' : '/(dasher)/dashboard';
   }
   return '/(auth)/application-status';
 }

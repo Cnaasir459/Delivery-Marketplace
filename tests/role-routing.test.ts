@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveTrustedRole, roleDestination } from '../src/lib/role-routing';
 
-test('routes active users to their role application', () => {
+test('routes active users to existing role dashboard files', () => {
   assert.equal(roleDestination({ role: 'customer', accountStatus: 'active', applicationStatus: null }), '/(customer)');
   assert.equal(roleDestination({ role: 'admin', accountStatus: 'active', applicationStatus: null }), '/(admin)/overview');
-  assert.equal(roleDestination({ role: 'merchant', accountStatus: 'active', applicationStatus: 'approved' }), '/(merchant)');
-  assert.equal(roleDestination({ role: 'dasher', accountStatus: 'active', applicationStatus: 'approved' }), '/(dasher)');
+  assert.equal(roleDestination({ role: 'merchant', accountStatus: 'active', applicationStatus: 'approved' }), '/(merchant)/dashboard');
+  assert.equal(roleDestination({ role: 'dasher', accountStatus: 'active', applicationStatus: 'approved' }), '/(dasher)/dashboard');
 });
 
 test('routes pending applications to status and suspended accounts to restrictions', () => {

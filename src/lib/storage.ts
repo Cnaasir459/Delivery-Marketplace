@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const LS_PREFIX = 'somalidash_v1_';
 
-export const STORAGE_KEYS = ['location', 'cart', 'user', 'favorites', 'lastOrder', 'language', 'savedAddresses'] as const;
+export const STORAGE_KEYS = ['location', 'browseLocation', 'cart', 'user', 'favorites', 'lastOrder', 'language', 'savedAddresses'] as const;
 export type StorageKey = (typeof STORAGE_KEYS)[number];
 
 function full(key: StorageKey): string {

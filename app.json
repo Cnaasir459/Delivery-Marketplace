@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "SomaliDash",
+    "slug": "somalidash",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -24,11 +24,23 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "@maplibre/maplibre-react-native",
       "expo-router",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default",
+          "color": "#E23B35"
+        }
+      ],
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow SomaliDash to use your location for accurate city and delivery-area selection."
+          "locationWhenInUsePermission": "Allow SomaliDash to use your location for delivery-area selection and live tracking while an active delivery is in progress.",
+          "locationAlwaysAndWhenInUsePermission": "Allow SomaliDash to share your live location with the customer only while you have an active delivery, including when the app is in the background.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -43,6 +55,7 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "newArchEnabled": true
   }
 }

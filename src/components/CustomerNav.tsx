@@ -2,11 +2,11 @@
  * CUSTOMER BOTTOM NAVIGATION
  * 
  * Role-specific navigation for the Customer app experience.
- * Shows: Home, Search, Saved, Account, Cart
+ * Shows: Home, Search, Orders, Saved, Account, Cart
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { router, usePathname, useGlobalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../store/AppContext';
 import { C } from '../theme';
@@ -16,18 +16,18 @@ import { t } from '../lib/i18n';
 export function CustomerNav() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const { openCart, topSearchOpen, openTopSearch, closeTopSearch, language } = useApp();
+  const params = useGlobalSearchParams<{ view?: string }>();
+  const { openCart, language } = useApp();
   
-  const home = pathname === '/(customer)' || pathname === '/(customer)/';
+  const saved = pathname.includes('saved') || params.view === 'saved';
+  const home = (pathname === '/(customer)' || pathname === '/(customer)/') && !saved;
+  const orders = pathname.startsWith('/(customer)/orders') || pathname.startsWith('/orders');
   const account = pathname.startsWith('/(customer)/account') || pathname.startsWith('/account');
-  const saved = pathname.includes('?view=saved') || pathname === '/(customer)/saved';
+  const search = pathname.startsWith('/(customer)/search') || pathname.startsWith('/search');
 
   const goHome = () => router.replace('/(customer)' as any);
   
-  const openSearch = () => {
-    if (topSearchOpen) closeTopSearch();
-    else openTopSearch();
-  };
+  const openSearch = () => router.push('/(customer)/search' as any);
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]} pointerEvents="box-none">
@@ -40,10 +40,15 @@ export function CustomerNav() {
         </Pressable>
         
         <Pressable onPress={openSearch} accessibilityRole="button" accessibilityLabel="Search" style={styles.item}>
-          <Icon name="search" size={22} color={topSearchOpen ? C.red : C.muted} />
-          <Text style={[styles.label, topSearchOpen && styles.labelActive]}>{t(language, 'search')}</Text>
+          <Icon name="search" size={22} color={search ? C.red : C.muted} />
+          <Text style={[styles.label, search && styles.labelActive]}>{t(language, 'search')}</Text>
         </Pressable>
         
+        <Pressable onPress={() => router.push('/(customer)/orders' as any)} accessibilityRole="button" accessibilityLabel="Orders" style={styles.item}>
+          <Icon name="package" size={22} color={orders ? C.red : C.muted} />
+          <Text style={[styles.label, orders && styles.labelActive]}>{language === 'so' ? 'Dalabyo' : 'Orders'}</Text>
+        </Pressable>
+
         <Pressable
           onPress={() => router.replace('/(customer)/?view=saved' as any)}
           accessibilityRole="button"
