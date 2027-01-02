@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import * as ExpoLinking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -82,7 +83,7 @@ export default function AccountScreen() {
     setProviderLoading(provider);
     setError('');
     try {
-      const redirectTo = Linking.createURL('auth/callback', {
+      const redirectTo = ExpoLinking.createURL('auth/callback', {
         queryParams: { role: oauthRole },
       });
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
