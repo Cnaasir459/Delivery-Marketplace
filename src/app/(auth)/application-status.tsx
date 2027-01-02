@@ -9,12 +9,12 @@ import { Header } from '../../components/Header';
 import { Icon } from '../../components/Icon';
 import { IdentityDocumentUpload } from '../../components/IdentityDocumentUpload';
 
-type ApplicationStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended';
+type ApplicationStatus = 'incomplete' | 'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended';
 
 export default function ApplicationStatusScreen() {
   const { user, language } = useApp();
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<ApplicationStatus>(user?.applicationStatus || 'pending');
+  const [status, setStatus] = useState<ApplicationStatus>(user?.applicationStatus || 'incomplete');
   const [reason, setReason] = useState('');
   const [checking, setChecking] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -28,7 +28,7 @@ export default function ApplicationStatusScreen() {
       const table = user.role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
       const { data, error } = await supabase.from(table).select('application_status,rejection_reason').eq('user_id', user.id).maybeSingle();
       if (error) throw error;
-      const nextStatus = (data?.application_status || 'pending') as ApplicationStatus;
+      const nextStatus = (data?.application_status || 'incomplete') as ApplicationStatus;
       setStatus(nextStatus);
       setReason(data?.rejection_reason || '');
       if (nextStatus === 'approved' && refreshAuth && !authRefreshRequested.current) {
@@ -69,6 +69,7 @@ export default function ApplicationStatusScreen() {
       case 'rejected': return 'Application not approved';
       case 'under_review': return 'Under review';
       case 'suspended': return 'Application suspended';
+      case 'incomplete': return 'Identity documents required';
       default: return 'Application pending';
     }
   };
@@ -80,6 +81,7 @@ export default function ApplicationStatusScreen() {
       case 'rejected': return reason || 'Your application was not approved at this time. Please check your submitted information.';
       case 'under_review': return 'Your application is being reviewed by our team.';
       case 'suspended': return 'Your application has been suspended. Contact support if you need help.';
+      case 'incomplete': return 'Your account exists, but your partner application has not been submitted. Upload the front and back of your national ID or passport below. It will enter the review queue only after both images are uploaded.';
       default: return 'Your application is waiting for review. This page checks for updates automatically.';
     }
   };
@@ -98,7 +100,7 @@ export default function ApplicationStatusScreen() {
           {checking ? <View style={styles.checking}><ActivityIndicator size="small" color={C.red} /><Text style={styles.checkingText}>Checking for updates…</Text></View> : null}
           {loadError ? <Text style={styles.error}>{loadError}</Text> : null}
           <View style={styles.divider} />
-          <Text style={styles.help}>{status === 'pending' && language === 'so' ? 'Codsigaaga waa la helay. Waxaan si toos ah u hubinaynaa wixii isbeddel ah.' : 'You do not need to restart the app. Approval updates automatically.'}</Text>
+          <Text style={styles.help}>{status === 'incomplete' ? 'Your application will not be sent for review until both identity images are saved.' : status === 'pending' && language === 'so' ? 'Codsigaaga waa la helay. Waxaan si toos ah u hubinaynaa wixii isbeddel ah.' : 'You do not need to restart the app. Approval updates automatically.'}</Text>
           <Text style={styles.support}>Need help? support@somalidash.com</Text>
         </View>
         {user?.id && (user.role === 'dasher' || user.role === 'merchant') ? (
