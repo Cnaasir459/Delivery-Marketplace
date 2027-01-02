@@ -87,7 +87,9 @@ export default function OAuthCallbackScreen() {
       const { error: saveError } = await supabase
         .from('profiles')
         .update({ username: normalized })
-        .eq('id', authData.user.id);
+        .eq('id', authData.user.id)
+        .select('id')
+        .single();
       if (saveError) {
         setError(saveError.code === '23505' ? 'That username is already taken. Choose another.' : saveError.message);
         return;
@@ -109,18 +111,19 @@ export default function OAuthCallbackScreen() {
 
   return (
     <View style={styles.root}>
-      {error ? (
-        <View style={styles.card}>
-          <Text style={styles.title}>Sign-in could not be completed</Text>
-          <Text style={styles.message}>{error}</Text>
-          <Button label="Return to sign in" onPress={() => router.replace('/(auth)/account')} full />
-        </View>
-      ) : needsUsername ? (
+      {needsUsername ? (
         <View style={styles.card}>
           <Text style={styles.title}>Choose your username</Text>
           <Text style={styles.message}>Usernames are unique and case-insensitive. For example, Abdi and abdi are the same username.</Text>
           <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="username" style={styles.input} />
+          {error ? <Text style={styles.message}>{error}</Text> : null}
           <Button label={savingUsername ? 'Saving…' : 'Continue'} onPress={() => void saveUsername()} disabled={savingUsername} full />
+        </View>
+      ) : error ? (
+        <View style={styles.card}>
+          <Text style={styles.title}>Sign-in could not be completed</Text>
+          <Text style={styles.message}>{error}</Text>
+          <Button label="Return to sign in" onPress={() => router.replace('/(auth)/account')} full />
         </View>
       ) : (
         <View style={styles.card}>
