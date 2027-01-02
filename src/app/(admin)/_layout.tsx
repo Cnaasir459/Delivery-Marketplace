@@ -27,6 +27,7 @@ export default function AdminLayout() {
         <Stack.Screen name="applications" />
         <Stack.Screen name="dasher-applications" />
         <Stack.Screen name="merchant-applications" />
+        <Stack.Screen name="identity-archive" />
         <Stack.Screen name="orders" />
         <Stack.Screen name="reports" />
         <Stack.Screen name="settings" />

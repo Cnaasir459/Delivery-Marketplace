@@ -45,6 +45,10 @@ const systemPrompts: Record<Task, string> = {
     'You are Dhaqso notification-writing assistant. Draft short, factual, neutral push notification text. Do not claim a notification was sent, and do not invent order status, payment status, delivery estimates, or recipient details.',
 };
 
+function isApproved(status: unknown): boolean {
+  return status === 'approved' || status === 'verified';
+}
+
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
@@ -123,6 +127,32 @@ Deno.serve(async (request: Request) => {
   const role = profile.role as Role;
   if (!taskRoles[task].includes(role)) {
     return respond(403, { ok: false, error: 'This assistant is not available for your account role.' });
+  }
+
+  // Partner AI tools are restricted to approved, verified partners. The
+  // registration trigger records the requested role before admin approval.
+  if (role === 'dasher') {
+    const [application, partner] = await Promise.all([
+      userClient.from('dasher_applications').select('application_status').eq('user_id', authData.user.id).maybeSingle(),
+      userClient.from('dasher_profiles').select('verification_status').eq('user_id', authData.user.id).maybeSingle(),
+    ]);
+    if (application.error || partner.error) {
+      return respond(500, { ok: false, error: 'Could not verify dasher access.' });
+    }
+    if (application.data?.application_status !== 'approved' && !isApproved(partner.data?.verification_status)) {
+      return respond(403, { ok: false, error: 'Dasher AI is available after partner approval.' });
+    }
+  } else if (role === 'merchant') {
+    const [application, partner] = await Promise.all([
+      userClient.from('merchant_applications').select('application_status').eq('user_id', authData.user.id).maybeSingle(),
+      userClient.from('merchant_profiles').select('verification_status').eq('user_id', authData.user.id).maybeSingle(),
+    ]);
+    if (application.error || partner.error) {
+      return respond(500, { ok: false, error: 'Could not verify merchant access.' });
+    }
+    if (application.data?.application_status !== 'approved' && !isApproved(partner.data?.verification_status)) {
+      return respond(403, { ok: false, error: 'Merchant AI is available after partner approval.' });
+    }
   }
 
   const nvidiaKey = Deno.env.get('NVIDIA_API_KEY');

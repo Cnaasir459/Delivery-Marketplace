@@ -161,13 +161,11 @@ Deno.serve(async (request: Request) => {
 
   const approvedRoles: PartnerRole[] = [];
   if (
-    targetProfile.role === 'dasher' ||
     dasherApplicationResult.data?.application_status === 'approved' ||
     isApproved(dasherProfileResult.data?.verification_status)
   ) approvedRoles.push('dasher');
 
   if (
-    targetProfile.role === 'merchant' ||
     merchantApplicationResult.data?.application_status === 'approved' ||
     isApproved(merchantProfileResult.data?.verification_status)
   ) approvedRoles.push('merchant');
