@@ -6,19 +6,29 @@ on:
 permissions:
   contents: read
 
+# Do not cancel an in-progress IPA build when another manual dispatch is queued.
+# macOS runners can take time to become available; cancelling wastes the build slot.
 concurrency:
   group: ios-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-ios:
     name: Build unsigned iOS IPA
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Show Apple build environment
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
+          node --version || true
+          pod --version
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -34,12 +44,26 @@ jobs:
 
       - name: Install CocoaPods dependencies
         working-directory: ios
-        run: pod install
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if pod install; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "CocoaPods install attempt $attempt failed; retrying in 15 seconds..."
+              sleep 15
+            fi
+          done
+          echo "CocoaPods installation failed after 3 attempts." >&2
+          exit 1
 
       - name: Resolve Xcode workspace and app scheme
         id: xcode
         shell: bash
         run: |
+          set -euo pipefail
           WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
           if [ -z "$WORKSPACE" ]; then
             echo "No Xcode workspace was generated." >&2
@@ -49,10 +73,7 @@ jobs:
           LIST_JSON="$(xcodebuild -list -json -workspace "$WORKSPACE")"
           echo "$LIST_JSON" | python3 -m json.tool
 
-          # Expo generates the app scheme from expo.name in app.json.
-          # Never select schemes[0]: CocoaPods dependencies (for example
-          # boost) can appear before the actual application scheme.
-          SCHEME="$(printf '%s' "$LIST_JSON" | python3 -c 'import json,sys; schemes=json.load(sys.stdin)["workspace"]["schemes"]; expected="SomaliDash"; print(expected if expected in schemes else "");' )"
+          SCHEME="$(printf '%s' "$LIST_JSON" | python3 -c 'import json,sys; schemes=json.load(sys.stdin)["workspace"]["schemes"]; expected="SomaliDash"; print(expected if expected in schemes else "")')"
           if [ -z "$SCHEME" ]; then
             echo "Expected app scheme SomaliDash was not found in the generated workspace." >&2
             exit 1
@@ -64,7 +85,9 @@ jobs:
           echo "Using app scheme: $SCHEME"
 
       - name: Compile iOS application (unsigned)
+        shell: bash
         run: |
+          set -o pipefail
           xcodebuild \
             -workspace "${{ steps.xcode.outputs.workspace }}" \
             -scheme "${{ steps.xcode.outputs.scheme }}" \
@@ -75,22 +98,39 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Package unsigned IPA
+      - name: Verify and package unsigned IPA
         shell: bash
         run: |
+          set -euo pipefail
           APP_PATH="$(find build/DerivedData/Build/Products -type d -name '*.app' -path '*/Release-iphoneos/*' -print -quit)"
           if [ -z "$APP_PATH" ]; then
             echo "The SomaliDash app scheme built, but no iOS .app bundle was found." >&2
             echo "Available build products:" >&2
-            find build/DerivedData/Build/Products -maxdepth 4 -print >&2 || true
+            find build/DerivedData/Build/Products -maxdepth 5 -print >&2 || true
             exit 1
           fi
 
-          echo "Packaging application: $APP_PATH"
+          if [ ! -f "$APP_PATH/Info.plist" ]; then
+            echo "Built .app bundle is missing Info.plist: $APP_PATH" >&2
+            exit 1
+          fi
+
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")"
+          if [ ! -f "$APP_PATH/$EXECUTABLE" ]; then
+            echo "Built .app bundle is missing executable: $EXECUTABLE" >&2
+            exit 1
+          fi
+
+          echo "Built app: $APP_PATH"
+          echo "Bundle identifier: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
+          echo "Executable: $EXECUTABLE"
+
           mkdir -p build/ipa/Payload
           ditto "$APP_PATH" "build/ipa/Payload/$(basename "$APP_PATH")"
           (cd build/ipa && /usr/bin/zip -qry SomaliDash-unsigned.ipa Payload)
+
           test -s build/ipa/SomaliDash-unsigned.ipa
+          unzip -l build/ipa/SomaliDash-unsigned.ipa
           ls -lh build/ipa/SomaliDash-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
