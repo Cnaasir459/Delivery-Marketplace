@@ -98,17 +98,6 @@ Deno.serve(async (request: Request) => {
     return respond(500, { ok: false, message: 'Could not verify identity-document records. No account was removed.' });
   }
 
-  const paths = Array.from(new Set([
-    ...identityPaths(dasherAppResult.data?.application_data, targetUserId),
-    ...identityPaths(merchantAppResult.data?.application_data, targetUserId),
-  ]));
-  if (paths.length) {
-    const { error: storageError } = await adminClient.storage.from('identity-documents').remove(paths);
-    if (storageError) return respond(500, { ok: false, message: 'Could not remove the account identity documents. No account was removed.' });
-  }
-
-  // Deactivate first: even if Auth cleanup encounters a platform error, the
-  // application and database authorization checks will deny the account.
   const { error: profileUpdateError } = await adminClient.rpc('admin_deactivate_profile', {
     target_user_id: targetUserId,
     acting_admin_id: callerResult.user.id,
@@ -121,6 +110,17 @@ Deno.serve(async (request: Request) => {
     });
   }
 
+  const paths = Array.from(new Set([
+    ...identityPaths(dasherAppResult.data?.application_data, targetUserId),
+    ...identityPaths(merchantAppResult.data?.application_data, targetUserId),
+  ]));
+  if (paths.length) {
+    const { error: storageError } = await adminClient.storage.from('identity-documents').remove(paths);
+    if (storageError) return respond(500, { ok: false, message: 'Could not remove the account identity documents. No account was removed.' });
+  }
+
+  // Deactivate first: even if Auth cleanup encounters a platform error, the
+  // application and database authorization checks will deny the account.
   const cleanup = await Promise.all([
     adminClient.from('account_statuses').upsert({
       user_id: targetUserId,
