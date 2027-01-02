@@ -8,15 +8,12 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../store/AppContext';
 import { C } from '../theme';
 import { Icon } from './Icon';
-import { t } from '../lib/i18n';
 
 export function DasherNav() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const { language } = useApp();
   
   const dashboard = pathname === '/(dasher)' || pathname === '/(dasher)/' || pathname === '/(dasher)/dashboard';
   const deliveries = pathname.startsWith('/(dasher)/deliveries') || pathname.startsWith('/(dasher)/delivery/');
@@ -25,11 +22,11 @@ export function DasherNav() {
   const profile = pathname === '/(dasher)/profile';
 
   const navItems = [
-    { key: 'dashboard', label: t(language, 'dashboard'), icon: 'home' as const, active: dashboard },
-    { key: 'deliveries', label: t(language, 'deliveries'), icon: 'bag' as const, active: deliveries },
-    { key: 'history', label: 'History', icon: 'clock' as const, active: history },
-    { key: 'earnings', label: t(language, 'earnings'), icon: 'bolt' as const, active: earnings },
-    { key: 'profile', label: t(language, 'profile'), icon: 'user' as const, active: profile },
+    { key: 'dashboard', label: 'Dashboard', icon: 'home' as const, active: dashboard, href: '/(dasher)/dashboard' },
+    { key: 'orders', label: 'Orders', icon: 'bag-fill' as const, active: deliveries, href: '/(dasher)/deliveries' },
+    { key: 'history', label: 'History', icon: 'clock' as const, active: history, href: '/(dasher)/history' },
+    { key: 'earnings', label: 'Earnings', icon: 'bolt' as const, active: earnings, href: '/(dasher)/earnings' },
+    { key: 'profile', label: 'Profile', icon: 'user' as const, active: profile, href: '/(dasher)/profile' },
   ];
 
   return (
@@ -38,7 +35,7 @@ export function DasherNav() {
         {navItems.map((item) => (
           <Pressable
             key={item.key}
-            onPress={() => router.replace(`/(dasher)/${item.key}` as any)}
+            onPress={() => router.navigate(item.href as any)}
             accessibilityRole="button"
             accessibilityLabel={item.label}
             style={styles.item}
@@ -78,7 +75,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     elevation: 8,
   },
-  item: { minWidth: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: { flex: 1, minWidth: 0, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
   iconWrap: { width: 38, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: C.red },
   label: { fontSize: 10.5, fontWeight: '700', color: C.muted },

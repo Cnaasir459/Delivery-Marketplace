@@ -39,6 +39,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Resolve Expo package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install JavaScript dependencies
         run: npm ci
 

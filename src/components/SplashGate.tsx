@@ -3,19 +3,26 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { C } from '../theme';
 import { BrandMark } from './Brand';
+import { useApp } from '../store/AppContext';
 
 export function SplashGate() {
+  const { hydrated, authReady } = useApp();
+  const [finished, setFinished] = React.useState(false);
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(0.82)).current;
 
   useEffect(() => {
+    if (!hydrated || !authReady) return;
     Animated.spring(scale, { toValue: 1, friction: 5, tension: 55, useNativeDriver: true }).start();
     const timer = setTimeout(async () => {
       Animated.timing(opacity, { toValue: 0, duration: 320, useNativeDriver: true }).start();
       await SplashScreen.hideAsync();
+      setFinished(true);
     }, 1050);
     return () => clearTimeout(timer);
-  }, [opacity, scale]);
+  }, [hydrated, authReady, opacity, scale]);
+
+  if (finished) return null;
 
   return (
     <Animated.View pointerEvents="none" style={[styles.splash, { opacity }]}>

@@ -5,8 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
 import { DasherNav } from '../../components/DasherNav';
-import { GlobalOverlays } from '../../components/GlobalOverlays';
-import { ToastHost } from '../../components/ToastHost';
 import { roleDestination } from '../../lib/role-routing';
 
 export default function DasherLayout() {
@@ -31,8 +29,6 @@ export default function DasherLayout() {
         <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       </Stack>
       <DasherNav />
-      <GlobalOverlays />
-      <ToastHost />
     </View>
   );
 }

@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,9 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import * as ExpoLinking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+
+WebBrowser.maybeCompleteAuthSession();
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
 import { BrandMark } from '../../components/Brand';
@@ -95,8 +97,25 @@ export default function AccountScreen() {
       });
       if (oauthError) throw oauthError;
       if (!data.url) throw new Error('The sign-in provider did not return an authorization URL.');
-      await Linking.openURL(data.url);
-      setProviderLoading(null);
+      const authResult = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (authResult.type === 'success' && authResult.url) {
+        const callback = ExpoLinking.parse(authResult.url);
+        const params = callback.queryParams || {};
+        const callbackError = typeof params.error_description === 'string'
+          ? params.error_description
+          : typeof params.error === 'string' ? params.error : '';
+        if (callbackError) throw new Error(callbackError);
+        const code = typeof params.code === 'string' ? params.code : '';
+        if (!code) throw new Error('Google returned without an authorization code. Please try again.');
+        router.replace({
+          pathname: '/auth/callback',
+          params: { code, role: typeof params.role === 'string' ? params.role : oauthRole },
+        } as any);
+      } else if (authResult.type === 'cancel' || authResult.type === 'dismiss') {
+        setProviderLoading(null);
+      } else {
+        throw new Error('Google sign-in was not completed. Please try again.');
+      }
     } catch (oauthError) {
       setError(oauthError instanceof Error ? oauthError.message : 'Could not start secure sign-in.');
       setProviderLoading(null);

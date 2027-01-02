@@ -4,6 +4,7 @@ const listeners = new Set<Listener>();
 let pendingRequests = 0;
 let isVisible = false;
 let showTimer: ReturnType<typeof setTimeout> | null = null;
+let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
 function notify() {
   for (const listener of listeners) listener();
@@ -12,13 +13,14 @@ function notify() {
 function beginRequest() {
   pendingRequests += 1;
   if (pendingRequests === 1) {
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
     showTimer = setTimeout(() => {
       showTimer = null;
       if (pendingRequests > 0 && !isVisible) {
         isVisible = true;
         notify();
       }
-    }, 350);
+    }, 600);
   }
 }
 
@@ -29,9 +31,11 @@ function endRequest() {
       clearTimeout(showTimer);
       showTimer = null;
     }
-    if (isVisible) {
-      isVisible = false;
-      notify();
+    if (isVisible && !hideTimer) {
+      hideTimer = setTimeout(() => {
+        hideTimer = null;
+        if (pendingRequests === 0 && isVisible) { isVisible = false; notify(); }
+      }, 450);
     }
   }
 }
