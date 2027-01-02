@@ -6,6 +6,7 @@ import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
 import { Icon } from '../../components/Icon';
 import { Button } from '../../components/Button';
+import { AccountLanguageSettings } from '../../components/AccountLanguageSettings';
 import { supabase } from '../../lib/supabase';
 import { formatSomaliPhone, formatSomaliPhoneInput, isValidSomaliMobile, phoneDigits } from '../../lib/phone';
 
@@ -151,6 +152,7 @@ export default function CustomerAccountScreen() {
           <InfoRow label="Account type" value="Customer" icon="user" />
         </View>
 
+        <AccountLanguageSettings />
         <Button label="Sign Out" variant="outline" onPress={handleSignOut} full />
       </ScrollView>
     </View>
