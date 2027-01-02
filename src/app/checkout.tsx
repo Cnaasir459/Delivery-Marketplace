@@ -89,7 +89,7 @@ export default function CheckoutScreen() {
   const totals = totalsFor(restaurant || null);
 
   useEffect(() => {
-    if (autoPinAttempted.current || location.mode === 'pickup' || deliveryPin) return;
+    if (autoPinAttempted.current || (location.mode === 'pickup' && !isDemoStore) || deliveryPin) return;
     autoPinAttempted.current = true;
     let active = true;
     const detectDeliveryPin = async () => {
@@ -105,14 +105,14 @@ export default function CheckoutScreen() {
       const { latitude, longitude } = position.coords;
       // Keep automatic pins inside Somalia; otherwise let the customer choose manually.
       if (active && latitude >= -2 && latitude <= 12.5 && longitude >= 40 && longitude <= 52) {
-        setDeliveryPin({ latitude, longitude });
+        setDeliveryPin((current) => current || { latitude, longitude });
       }
     };
     void detectDeliveryPin().catch(() => {
       // Manual map placement remains available if GPS is unavailable.
     });
     return () => { active = false; };
-  }, [location.mode, deliveryPin]);
+  }, [location.mode, deliveryPin, isDemoStore]);
 
   const scrollTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
 
@@ -405,7 +405,7 @@ export default function CheckoutScreen() {
     );
   }
 
-  const pickup = location.mode === 'pickup';
+  const pickup = isDemoStore ? false : location.mode === 'pickup';
   const prov = catalog.PROVIDERS[co.payment.provider] || catalog.PROVIDERS.evc;
   const backLabel = step === 2 || step === 3 ? 'Back' : 'Back to cart';
 
