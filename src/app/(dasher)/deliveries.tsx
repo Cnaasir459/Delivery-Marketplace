@@ -64,7 +64,7 @@ export default function DasherDeliveries() {
     }
     const { data, error } = await supabase.from('deliveries')
       .select('id,status,created_at,order_id,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,orders!inner(order_number,delivery_address,delivery_city,delivery_town,delivery_latitude,delivery_longitude,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price))')
-      .eq('dasher_id', profile.id)
+      .or('dasher_id.eq.' + profile.id + ',and(dasher_id.is.null,status.eq.offered)')
       .order('created_at', { ascending: false });
     if (error) {
       toast(error.message || 'Could not load your deliveries.', 'error');
