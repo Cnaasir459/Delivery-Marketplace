@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as ExpoLocation from 'expo-location';
 import type { ScrollViewInstance } from 'react-native';
 import {
   ActivityIndicator,
@@ -73,6 +74,7 @@ export default function CheckoutScreen() {
   const [co, setCo] = useState<CheckoutState | null>(null);
   const [placingDemo, setPlacingDemo] = useState(false);
   const [deliveryPin, setDeliveryPin] = useState<MapPinCoordinate | null>(null);
+  const autoPinAttempted = useRef(false);
   const isDemoStore = cart.restaurantId === '00000000-0000-4000-8000-000000000501';
   const coRef = useRef<CheckoutState | null>(null);
   coRef.current = co;
@@ -85,6 +87,32 @@ export default function CheckoutScreen() {
   const restaurant = findRestaurant(catalog, cart.restaurantId);
   const hasCart = cart.items.length > 0 && !!restaurant;
   const totals = totalsFor(restaurant || null);
+
+  useEffect(() => {
+    if (autoPinAttempted.current || location.mode === 'pickup' || deliveryPin) return;
+    autoPinAttempted.current = true;
+    let active = true;
+    const detectDeliveryPin = async () => {
+      let permission = await ExpoLocation.getForegroundPermissionsAsync();
+      if (permission.status !== 'granted' && permission.canAskAgain) {
+        permission = await ExpoLocation.requestForegroundPermissionsAsync();
+      }
+      if (permission.status !== 'granted') return;
+      const position = await ExpoLocation.getCurrentPositionAsync({
+        accuracy: ExpoLocation.Accuracy.Balanced,
+        mayShowUserSettingsDialog: true,
+      });
+      const { latitude, longitude } = position.coords;
+      // Keep automatic pins inside Somalia; otherwise let the customer choose manually.
+      if (active && latitude >= -2 && latitude <= 12.5 && longitude >= 40 && longitude <= 52) {
+        setDeliveryPin({ latitude, longitude });
+      }
+    };
+    void detectDeliveryPin().catch(() => {
+      // Manual map placement remains available if GPS is unavailable.
+    });
+    return () => { active = false; };
+  }, [location.mode, deliveryPin]);
 
   const scrollTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
 
@@ -226,7 +254,7 @@ export default function CheckoutScreen() {
         return;
       }
       if (!pickup && !deliveryPin) {
-        toast('Tap the map to pin your exact delivery address before continuing.', 'error');
+        toast('We could not detect your location. Tap the map to place your delivery pin before continuing.', 'error');
         return;
       }
       // Never run the local PIN simulator for a live merchant store. Until a
