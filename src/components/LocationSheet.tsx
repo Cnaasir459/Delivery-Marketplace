@@ -186,6 +186,19 @@ export function LocationSheet() {
         titleTestID="location-title"
         onClose={closeOverlay}
         maxWidth={580}
+        footer={(
+          <Pressable
+            testID="confirm-location"
+            onPress={confirmCity}
+            accessibilityRole="button"
+            style={styles.confirmLocation}
+          >
+            <Text style={styles.confirmLocationText}>
+              {language === 'so' ? 'Isticmaal ' : 'Use '}{townId ? towns.find((item) => item.id === townId)?.name : city.name}
+            </Text>
+            <Icon name="chevron-right" size={18} color={C.white} />
+          </Pressable>
+        )}
       >
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -359,10 +372,6 @@ export function LocationSheet() {
                 </View>
               </>
             ) : null}
-            <Pressable onPress={confirmCity} accessibilityRole="button" style={styles.confirmLocation}>
-              <Text style={styles.confirmLocationText}>{language === 'so' ? 'Isticmaal ' : 'Use '}{townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
-              <Icon name="chevron-right" size={18} color={C.white} />
-            </Pressable>
           </>
         ) : (
           <>
@@ -386,10 +395,6 @@ export function LocationSheet() {
                 </View>
               </>
             ) : null}
-            <Pressable onPress={confirmCity} accessibilityRole="button" style={styles.confirmLocation}>
-              <Text style={styles.confirmLocationText}>Use {townId ? towns.find((item) => item.id === townId)?.name : city.name}</Text>
-              <Icon name="chevron-right" size={18} color={C.white} />
-            </Pressable>
           </>
         )}
 
