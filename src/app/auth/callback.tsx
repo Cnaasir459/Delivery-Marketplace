@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../components/Button';
 import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
-import { roleDestination } from '../../lib/role-routing';
 import { C } from '../../theme';
 
 type Role = 'customer' | 'dasher' | 'merchant' | 'admin';
@@ -19,6 +18,7 @@ export default function OAuthCallbackScreen() {
   const [message, setMessage] = useState('Completing secure sign-in…');
   const [error, setError] = useState('');
   const [actualRole, setActualRole] = useState<Role | null>(null);
+  const [actualApplicationStatus, setActualApplicationStatus] = useState<'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended' | null>(null);
   const [finished, setFinished] = useState(false);
   const [needsUsername, setNeedsUsername] = useState(false);
   const [username, setUsername] = useState('');
@@ -54,9 +54,21 @@ export default function OAuthCallbackScreen() {
         if (profileError) throw profileError;
         const role = profile?.role as Role | undefined;
         if (!role) throw new Error('Your account profile could not be loaded. Contact support if this continues.');
+        if ((requestedRole === 'merchant' || requestedRole === 'dasher') && role !== requestedRole) {
+          throw new Error('Your selected partner role was not saved. Please retry sign-in or contact support.');
+        }
+        let applicationStatus: 'pending' | 'under_review' | 'approved' | 'rejected' | 'suspended' | null = null;
+        if (role === 'merchant' || role === 'dasher') {
+          const table = role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
+          const { data: application, error: applicationError } = await supabase
+            .from(table).select('application_status').eq('user_id', data.user.id).maybeSingle();
+          if (applicationError) throw applicationError;
+          applicationStatus = application?.application_status || null;
+        }
         await supabase.auth.refreshSession();
         if (!active) return;
         setActualRole(role);
+        setActualApplicationStatus(applicationStatus);
         if (!profile?.username) {
           setNeedsUsername(true);
           setMessage('Choose a unique username to finish setting up your account.');
@@ -105,9 +117,15 @@ export default function OAuthCallbackScreen() {
   };
 
   useEffect(() => {
-    if (!finished || !actualRole || !user || user.role !== actualRole) return;
-    router.replace(roleDestination(user) as any);
-  }, [actualRole, finished, user]);
+    if (!finished || !actualRole) return;
+    if (actualRole === 'admin') { router.replace('/(admin)/overview' as any); return; }
+    if (actualRole === 'customer') { router.replace('/(customer)' as any); return; }
+    if (actualApplicationStatus === 'approved') {
+      router.replace((actualRole === 'merchant' ? '/(merchant)/dashboard' : '/(dasher)/dashboard') as any);
+    } else {
+      router.replace('/(auth)/application-status' as any);
+    }
+  }, [actualApplicationStatus, actualRole, finished]);
 
   return (
     <View style={styles.root}>
