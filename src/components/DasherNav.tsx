@@ -27,7 +27,7 @@ export function DasherNav() {
     { key: 'history', label: 'History', icon: 'clock' as const, active: history, href: '/(dasher)/history' },
     { key: 'earnings', label: 'Earnings', icon: 'bolt' as const, active: earnings, href: '/(dasher)/earnings' },
     { key: 'profile', label: 'Profile', icon: 'user' as const, active: profile, href: '/(dasher)/profile' },
-    { key: 'assistant', label: 'AI', icon: 'sparkles' as const, active: pathname === '/(dasher)/assistant', href: '/(dasher)/assistant' },
+    { key: 'assistant', label: 'AI', icon: 'chat' as const, active: pathname === '/(dasher)/assistant', href: '/(dasher)/assistant' },
   ];
 
   return (
