@@ -48,6 +48,10 @@ export function PushRegistration() {
           process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
         if (!projectId) {
           console.warn('Push token registration needs a real EAS project ID. Foreground realtime notifications remain enabled.');
+          if (user.role === 'dasher' && !projectSetupNoticeShown.current) {
+            projectSetupNoticeShown.current = true;
+            toast('Live delivery offers work while SomaliDash is open. Background push alerts need EAS project setup.', 'error');
+          }
           return;
         }
 
