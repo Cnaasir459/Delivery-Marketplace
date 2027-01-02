@@ -90,6 +90,7 @@ jobs:
           # These are public client-side Supabase values; Expo inlines EXPO_PUBLIC_* at bundle time.
           EXPO_PUBLIC_SUPABASE_URL: https://tdhjhovtzkitlmhqwtpz.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_sZWYcCSSluVBLdD7DfLncQ_Ls744fVt
+          EXPO_PUBLIC_EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
         run: |
           set -euo pipefail
           if [[ -z "${EXPO_PUBLIC_SUPABASE_URL:-}" || -z "${EXPO_PUBLIC_SUPABASE_ANON_KEY:-}" ]]; then
@@ -105,6 +106,11 @@ jobs:
             *) echo "Supabase client key has an unexpected format." >&2; exit 1 ;;
           esac
           echo "Supabase public build configuration is present (key value not printed)."
+          if [[ -z "${EXPO_PUBLIC_EAS_PROJECT_ID:-}" ]]; then
+            echo "::warning::EAS_PROJECT_ID repository variable is not configured; remote push notifications will not register on this IPA."
+          else
+            echo "EAS push project ID is configured."
+          fi
           set -o pipefail
           xcodebuild \
             -workspace "${{ steps.xcode.outputs.workspace }}" \
