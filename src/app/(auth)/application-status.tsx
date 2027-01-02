@@ -102,7 +102,7 @@ export default function ApplicationStatusScreen() {
           <View style={[styles.icon, status === 'approved' && styles.iconApproved, status === 'rejected' && styles.iconRejected]}>
             {status === 'approved' ? <Icon name="check-circle" size={42} color={C.green} /> : status === 'rejected' ? <Icon name="close" size={42} color={C.danger} /> : status === 'under_review' ? <Icon name="clock" size={42} color={C.yellow} /> : <Icon name="shield" size={42} color={C.yellow} />}
           </View>
-          <Text style={styles.eyebrow}>PARTNER APPLICATION</Text>
+          <Text style={styles.eyebrow}>DHAQSO PARTNER APPLICATION</Text>
           <Text style={styles.title}>{getStatusText()}</Text>
           <Text style={styles.message}>{getStatusMessage()}</Text>
           {checking ? <View style={styles.checking}><ActivityIndicator size="small" color={C.red} /><Text style={styles.checkingText}>Checking for updates…</Text></View> : null}
