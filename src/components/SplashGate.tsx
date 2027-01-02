@@ -15,9 +15,11 @@ export function SplashGate() {
     if (!hydrated || !authReady) return;
     Animated.spring(scale, { toValue: 1, friction: 5, tension: 55, useNativeDriver: true }).start();
     const timer = setTimeout(async () => {
-      Animated.timing(opacity, { toValue: 0, duration: 320, useNativeDriver: true }).start();
-      await SplashScreen.hideAsync();
-      setFinished(true);
+      Animated.timing(opacity, { toValue: 0, duration: 320, useNativeDriver: true }).start(async ({ finished: completed }) => {
+        if (!completed) return;
+        await SplashScreen.hideAsync();
+        setFinished(true);
+      });
     }, 1050);
     return () => clearTimeout(timer);
   }, [hydrated, authReady, opacity, scale]);

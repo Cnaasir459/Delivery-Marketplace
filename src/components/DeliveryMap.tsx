@@ -187,7 +187,8 @@ export function DeliveryMap({
   }, [routeGeometry]);
 
   return (
-    <View style={[styles.container, { height }]}>
+    <View style={styles.wrapper}>
+      <View style={[styles.container, { height }]}>
       <Map mapStyle={MAP_STYLE} style={StyleSheet.absoluteFill} androidView="texture">
         <Camera ref={cameraRef} initialViewState={{ center: [center.longitude, center.latitude], zoom: 13 }} />
         {routeFeature ? (
@@ -216,18 +217,21 @@ export function DeliveryMap({
           </Marker>
         ) : null}
       </Map>
-      {routeMessage ? (
-        <View style={styles.routeStatus}>
-          {routeMessage.startsWith('Calculating') ? <ActivityIndicator size="small" color="#E23B35" /> : null}
-          <Text style={styles.routeStatusText}>{routeMessage}</Text>
-        </View>
-      ) : null}
-      {routeSummary ? (
-        <View style={styles.routeSummary}>
-          <Text style={styles.routeSummaryText}>
-            {(routeSummary.distance < 1 ? Math.round(routeSummary.distance * 1000) + ' m' : routeSummary.distance.toFixed(1) + ' km') +
-              ' · ' + Math.max(1, Math.round(routeSummary.duration / 60)) + ' min'}
-          </Text>
+      </View>
+      {routeMessage || routeSummary ? (
+        <View style={styles.routeBanner} pointerEvents="none">
+          {routeMessage ? (
+            <View style={styles.routeMessage}>
+              {routeMessage.startsWith('Calculating') ? <ActivityIndicator size="small" color="#E23B35" /> : null}
+              <Text style={styles.routeStatusText}>{routeMessage}</Text>
+            </View>
+          ) : null}
+          {routeSummary ? (
+            <Text style={styles.routeSummaryText}>
+              {(routeSummary.distance < 1 ? Math.round(routeSummary.distance * 1000) + ' m' : routeSummary.distance.toFixed(1) + ' km') +
+                ' · ' + Math.max(1, Math.round(routeSummary.duration / 60)) + ' min'}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -235,14 +239,15 @@ export function DeliveryMap({
 }
 
 const styles = StyleSheet.create({
+  wrapper: { width: '100%', gap: 7 },
   container: { width: '100%', borderRadius: 14, overflow: 'hidden', backgroundColor: '#E8EDF0' },
   markerWrap: { alignItems: 'center', minWidth: 54 },
   marker: { width: 25, height: 25, borderRadius: 13, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 4 },
   markerDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' },
   markerLabel: { marginTop: 3, borderRadius: 5, backgroundColor: '#FFFFFF', paddingHorizontal: 5, paddingVertical: 2, elevation: 3 },
   markerLabelText: { color: '#20242B', fontSize: 7, fontWeight: '900' },
-  routeStatus: { position: 'absolute', left: 9, right: 9, bottom: 9, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 10, paddingVertical: 7 },
+  routeBanner: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8EBEF', paddingHorizontal: 11, paddingVertical: 7 },
+  routeMessage: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
   routeStatusText: { flex: 1, color: '#454B54', fontSize: 9, fontWeight: '700' },
-  routeSummary: { position: 'absolute', left: 9, top: 9, borderRadius: 9, backgroundColor: '#FFFFFF', paddingHorizontal: 10, paddingVertical: 7, elevation: 2 },
   routeSummaryText: { color: '#20242B', fontSize: 10, fontWeight: '900' },
 });
