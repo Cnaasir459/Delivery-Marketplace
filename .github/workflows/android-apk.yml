@@ -1,0 +1,71 @@
+name: Android APK (Ubuntu)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Resolve Expo package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install JavaScript dependencies
+        run: npm ci
+      - name: Generate native Android project
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --clean
+      - name: Compile Android release APK
+        shell: bash
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://tdhjhovtzkitlmhqwtpz.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_sZWYcCSSluVBLdD7DfLncQ_Ls744fVt
+          EXPO_PUBLIC_EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          mkdir -p build/android
+          cp "$APK" build/android/Dhaqso-Android.apk
+          ls -lh build/android/Dhaqso-Android.apk
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dhaqso-Android-APK
+          path: build/android/Dhaqso-Android.apk
+          if-no-files-found: error
+          retention-days: 14
