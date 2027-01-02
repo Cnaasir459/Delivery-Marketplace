@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../components/Button';
 import { useApp } from '../../store/AppContext';
@@ -20,6 +20,9 @@ export default function OAuthCallbackScreen() {
   const [error, setError] = useState('');
   const [actualRole, setActualRole] = useState<Role | null>(null);
   const [finished, setFinished] = useState(false);
+  const [needsUsername, setNeedsUsername] = useState(false);
+  const [username, setUsername] = useState('');
+  const [savingUsername, setSavingUsername] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -45,7 +48,7 @@ export default function OAuthCallbackScreen() {
 
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
-          .select('role')
+          .select('role,username')
           .eq('id', data.user.id)
           .maybeSingle();
         if (profileError) throw profileError;
@@ -54,8 +57,13 @@ export default function OAuthCallbackScreen() {
         await supabase.auth.refreshSession();
         if (!active) return;
         setActualRole(role);
+        if (!profile?.username) {
+          setNeedsUsername(true);
+          setMessage('Choose a unique username to finish setting up your account.');
+          return;
+        }
         setFinished(true);
-        setMessage('Signed in. Loading your SomaliDash workspace…');
+        setMessage('Signed in. Loading your Dhaqso workspace…');
       } catch (cause) {
         if (!active) return;
         setError(cause instanceof Error ? cause.message : 'Secure sign-in could not be completed.');
@@ -64,6 +72,25 @@ export default function OAuthCallbackScreen() {
     void complete();
     return () => { active = false; };
   }, [params.code, params.role, params.error, params.error_description]);
+
+  const saveUsername = async () => {
+    const normalized = username.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(normalized)) {
+      setError('Username must be 3–24 characters, start and end with a letter or number, and use only letters, numbers, dots or underscores.');
+      return;
+    }
+    setSavingUsername(true);
+    setError('');
+    const { error: saveError } = await supabase.from('profiles').update({ username: normalized }).eq('id', (await supabase.auth.getUser()).data.user?.id);
+    setSavingUsername(false);
+    if (saveError) {
+      setError(saveError.code === '23505' ? 'That username is already taken. Choose another.' : saveError.message);
+      return;
+    }
+    setNeedsUsername(false);
+    setFinished(true);
+    setMessage('Username saved. Loading your Dhaqso workspace…');
+  };
 
   useEffect(() => {
     if (!finished || !actualRole || !user || user.role !== actualRole) return;
@@ -77,6 +104,13 @@ export default function OAuthCallbackScreen() {
           <Text style={styles.title}>Sign-in could not be completed</Text>
           <Text style={styles.message}>{error}</Text>
           <Button label="Return to sign in" onPress={() => router.replace('/(auth)/account')} full />
+        </View>
+      ) : needsUsername ? (
+        <View style={styles.card}>
+          <Text style={styles.title}>Choose your username</Text>
+          <Text style={styles.message}>Usernames are unique and case-insensitive. For example, Abdi and abdi are the same username.</Text>
+          <TextInput value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} placeholder="username" style={styles.input} />
+          <Button label={savingUsername ? 'Saving…' : 'Continue'} onPress={() => void saveUsername()} disabled={savingUsername} full />
         </View>
       ) : (
         <View style={styles.card}>
@@ -94,4 +128,5 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 420, alignItems: 'center', padding: 25, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8EBEF', gap: 14 },
   title: { color: C.ink, fontSize: 20, fontWeight: '900', textAlign: 'center' },
   message: { color: C.muted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginBottom: 8 },
+  input: { width: '100%', height: 50, borderWidth: 1, borderColor: '#E8EBEF', borderRadius: 12, paddingHorizontal: 14, color: C.ink },
 });
