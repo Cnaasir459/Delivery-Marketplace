@@ -102,6 +102,21 @@ export default function MerchantDashboard() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const toggleStore = async () => {
+    if (!store || !user?.id || store.status !== 'approved') return;
+    const nextOpen = !store.is_open;
+    const { error: updateError } = await supabase
+      .from('stores')
+      .update({ is_open: nextOpen })
+      .eq('id', store.id)
+      .eq('owner_id', user.id);
+    if (updateError) {
+      setError(updateError.message || 'Could not update store availability.');
+      return;
+    }
+    setStore({ ...store, is_open: nextOpen });
+  };
+
   const todayOrders = orders.filter((order) => order.created_at >= startOfLocalDay());
   const pendingOrders = orders.filter((order) => order.status === 'pending');
   const grossOrderValue = todayOrders
@@ -155,7 +170,13 @@ export default function MerchantDashboard() {
                 <Text style={styles.statusTitle}>{store.is_open ? 'Your store is open' : 'Your store is closed'}</Text>
                 <Text style={styles.statusText}>{store.status === 'approved' ? 'Store approved · Customers can see your listing when open.' : 'Store status: ' + store.status}</Text>
               </View>
-              <Text style={styles.statusTag}>{store.is_open ? 'OPEN' : 'CLOSED'}</Text>
+              <Pressable
+                disabled={store.status !== 'approved'}
+                onPress={() => void toggleStore()}
+                style={[styles.statusToggle, store.status !== 'approved' && { opacity: 0.45 }]}
+              >
+                <Text style={styles.statusToggleText}>{store.status !== 'approved' ? 'PENDING' : store.is_open ? 'Close store' : 'Open store'}</Text>
+              </Pressable>
             </View>
 
             <View style={styles.statsGrid}>
@@ -242,6 +263,8 @@ const styles = StyleSheet.create({
   statusCopy: { flex: 1 },
   statusTitle: { color: C.ink, fontSize: 13, fontWeight: '900' },
   statusText: { color: C.muted, fontSize: 10, lineHeight: 15, marginTop: 3 },
+  statusToggle: { backgroundColor: C.red50, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
+  statusToggleText: { color: C.redInk, fontSize: 9, fontWeight: '900' },
   statusTag: { color: C.green, fontSize: 9, fontWeight: '900' },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   statCard: { width: '48%', flexGrow: 1, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14, minHeight: 112 },
