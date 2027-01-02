@@ -4,6 +4,7 @@ import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
+import { AccountLanguageSettings } from '../../components/AccountLanguageSettings';
 
 type StoreRow = {
   id: string;
@@ -126,6 +127,7 @@ export default function MerchantSettings() {
           <Pressable disabled={!selectedPin || saving} onPress={() => void savePin()} style={[styles.saveButton, (!selectedPin || saving) && styles.disabled]}>
             <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save shop location'}</Text>
           </Pressable>
+            <AccountLanguageSettings />
         </>
       ) : null}
     </View>
