@@ -26,9 +26,12 @@ export default function ApplicationStatusScreen() {
     setLoadError('');
     try {
       const table = user.role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
-      const { data, error } = await supabase.from(table).select('application_status,rejection_reason').eq('user_id', user.id).maybeSingle();
+      const { data, error } = await supabase.from(table).select('application_status,rejection_reason,application_data').eq('user_id', user.id).maybeSingle();
       if (error) throw error;
-      const nextStatus = (data?.application_status || 'incomplete') as ApplicationStatus;
+      const documents = (data?.application_data as Record<string, unknown> | undefined)?.identity_documents as { front_path?: unknown; back_path?: unknown } | undefined;
+      const documentsComplete = typeof documents?.front_path === 'string' && !!documents.front_path
+        && typeof documents?.back_path === 'string' && !!documents.back_path;
+      const nextStatus = (!documentsComplete ? 'incomplete' : data?.application_status || 'pending') as ApplicationStatus;
       setStatus(nextStatus);
       setReason(data?.rejection_reason || '');
       if (nextStatus === 'approved' && refreshAuth && !authRefreshRequested.current) {
