@@ -58,7 +58,7 @@ export default function AssistantScreen() {
     const userMessage: Message = { id: String(Date.now()) + '-u', role: 'user', content: prompt, createdAt: Date.now() };
     const previous = messages.slice(-8);
     const context = previous.map((item) => (item.role === 'user' ? 'User: ' : 'Assistant: ') + item.content).join('\n');
-    const contextualPrompt = (context ? 'Previous conversation:\n' + context + '\n\n' : '') + 'User: ' + prompt;
+    const contextualPrompt = ((context ? 'Previous conversation:\n' + context + '\n\n' : '') + 'User: ' + prompt).slice(-4000);
     setMessages((current) => [...current, userMessage]);
     setLoading(true);
     try {
