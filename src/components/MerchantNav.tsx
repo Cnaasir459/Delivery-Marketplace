@@ -31,7 +31,7 @@ export function MerchantNav() {
     { key: 'analytics', label: t(language, 'analytics'), icon: 'work' as const, active: analytics },
     { key: 'settings', label: t(language, 'settings'), icon: 'edit' as const, active: pathname === '/(merchant)/assistant' },
     { key: 'settings', label: t(language, 'settings'), icon: 'edit' as const, active: settings },
-    { key: 'assistant', label: 'AI', icon: 'sparkles' as const, active: pathname === '/(merchant)/assistant' },
+    { key: 'assistant', label: 'AI', icon: 'chat' as const, active: pathname === '/(merchant)/assistant' },
   ];
 
   return (
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     elevation: 8,
   },
-  item: { minWidth: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   iconWrap: { width: 38, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: C.indigo },
   label: { fontSize: 10.5, fontWeight: '700', color: C.muted },
