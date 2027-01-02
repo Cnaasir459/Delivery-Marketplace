@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
+import { uploadPartnerIdentityImage } from '../lib/identity-documents';
 import { C } from '../theme';
 
 type PartnerRole = 'dasher' | 'merchant';
@@ -54,30 +55,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
     else setBackUri(result.assets[0].uri);
   };
 
-  const upload = async (uri: string, side: Side): Promise<string> => {
-    // React Native file-URI fetches can label image Blobs as text/plain.
-    // Upload the raw bytes with an explicit image content type instead.
-    const extension = uri.split('?')[0].split('.').pop()?.toLowerCase() || '';
-    const contentType = extension === 'png'
-      ? 'image/png'
-      : extension === 'webp'
-        ? 'image/webp'
-        : 'image/jpeg';
-    const response = await fetch(uri);
-    if (!response.ok) throw new Error('Could not read the selected image.');
-    const bytes = await response.arrayBuffer();
-    if (!bytes.byteLength) throw new Error('The selected image is empty.');
-    if (bytes.byteLength > 8 * 1024 * 1024) throw new Error('Each image must be smaller than 8 MB.');
-    const fileExtension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-    const path = userId + '/' + role + '/' + side + '-' + Date.now() + '.' + fileExtension;
-    const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
-      contentType,
-      cacheControl: '3600',
-      upsert: false,
-    });
-    if (error) throw error;
-    return path;
-  };
+  const upload = async (uri: string, side: Side): Promise<string> =>
+    uploadPartnerIdentityImage(userId, role, side, uri);
 
   const save = async () => {
     if (!consent) {
@@ -105,10 +84,18 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       };
       const { data, error: readError } = await supabase.from(table).select('application_data').eq('user_id', userId).maybeSingle();
       if (readError) throw readError;
-      if (!data) throw new Error('Your application was not found. Sign in again and retry.');
-      const applicationData = { ...(data.application_data as Record<string, unknown>), identity_documents: next };
-      const { error: updateError } = await supabase.from(table).update({ application_data: applicationData }).eq('user_id', userId);
-      if (updateError) throw updateError;
+      let baseData = (data?.application_data || {}) as Record<string, unknown>;
+      if (!data) {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        baseData = (authData.user?.user_metadata?.application_data || {}) as Record<string, unknown>;
+      }
+      const applicationData = { ...baseData, identity_documents: next };
+      const { error: submitError } = await supabase.rpc('submit_role_application', {
+        requested_role: role,
+        application_data: applicationData,
+      });
+      if (submitError) throw submitError;
       setPaths(next);
       setFrontUri(null);
       setBackUri(null);
