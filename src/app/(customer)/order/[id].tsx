@@ -22,6 +22,7 @@ type LiveOrder = {
   delivery_fee: number;
   total: number;
   customer_note: string | null;
+  is_test_order: boolean;
   stores?: { name?: string; address?: string; latitude?: number | null; longitude?: number | null } | null;
   order_items?: Array<{ name: string; quantity: number; unit_price: number }>;
   deliveries?: Array<{ id: string; status: string; dasher_id: string | null }> | { id: string; status: string; dasher_id: string | null } | null;
@@ -52,7 +53,7 @@ export default function CustomerOrderScreen() {
   const load = useCallback(async () => {
     if (!id) { setError('Missing order ID.'); setLoading(false); return; }
     const { data, error: fetchError } = await supabase.from('orders')
-      .select('id,order_number,status,created_at,delivery_address,delivery_city,delivery_town,delivery_region,delivery_latitude,delivery_longitude,subtotal,delivery_fee,total,customer_note,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price),deliveries(id,status,dasher_id)')
+      .select('id,order_number,status,created_at,delivery_address,delivery_city,delivery_town,delivery_region,delivery_latitude,delivery_longitude,subtotal,delivery_fee,total,customer_note,is_test_order,stores(name,address,latitude,longitude),order_items(name,quantity,unit_price),deliveries(id,status,dasher_id)')
       .eq('id', id).maybeSingle();
     if (fetchError || !data) {
       setError(fetchError?.message || 'Order not found.');
@@ -134,6 +135,12 @@ export default function CustomerOrderScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 110 }]} showsVerticalScrollIndicator={false}>
       <View style={styles.success}><View style={styles.successIcon}><Icon name="check" size={25} color={C.white} /></View><Text style={styles.kicker}>ORDER PLACED</Text><Text style={styles.successTitle}>Your order has been received.</Text><Text style={styles.successMuted}>We will keep this page updated as your delivery progresses.</Text></View>
+      {order.is_test_order ? (
+        <View style={styles.testNotice}>
+          <Text style={styles.testNoticeTitle}>DEMO TEST ORDER</Text>
+          <Text style={styles.testNoticeText}>No payment was processed. This order is only for testing SomaliDash delivery dispatch.</Text>
+        </View>
+      ) : null}
       <View style={styles.card}>
         <Text style={styles.label}>ORDER NUMBER</Text><Text style={styles.orderNumber}>{order.order_number}</Text>
         <View style={styles.statusRow}><View style={styles.liveDot} /><View style={{ flex: 1 }}><Text style={styles.statusTitle}>{status}</Text><Text style={styles.mutedSmall}>Live delivery status</Text></View><Icon name="clock" size={17} color={C.red} /></View>
@@ -189,6 +196,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F7F7F8' },
   content: { padding: 16, paddingTop: 20, gap: 13 },
   center: { flex: 1, backgroundColor: '#F7F7F8', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  testNotice: { backgroundColor: '#FFF4E5', borderColor: '#F2D6AA', borderWidth: 1, borderRadius: 13, padding: 12, gap: 4 },
+  testNoticeTitle: { color: '#8A4B08', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  testNoticeText: { color: '#8A4B08', fontSize: 11, lineHeight: 16 },
   success: { backgroundColor: '#242832', borderRadius: 22, padding: 20, gap: 7 },
   successIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
   kicker: { color: '#FFB7A8', fontSize: 9, fontWeight: '900', letterSpacing: 1.4 },
