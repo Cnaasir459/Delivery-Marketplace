@@ -79,11 +79,11 @@ Deno.serve(async (request: Request) => {
     .select('role,is_active')
     .eq('id', callerResult.user.id)
     .maybeSingle();
-  if (callerProfileError || callerProfile?.role !== 'admin' || callerProfile.is_active !== true) {
-    return respond(403, { ok: false, message: 'Active administrator access is required.' });
+  if (callerProfileError || !callerProfile || callerProfile.is_active !== true) {
+    return respond(403, { ok: false, message: 'An active Dhaqso account is required.' });
   }
 
-  let body: { targetUserId?: string };
+  let body: { targetUserId?: string; selfDelete?: boolean };
   try {
     body = await request.json();
   } catch {
@@ -92,6 +92,13 @@ Deno.serve(async (request: Request) => {
   const targetUserId = body.targetUserId || '';
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
     return respond(400, { ok: false, message: 'The target account ID is invalid.' });
+  }
+  const selfDelete = body.selfDelete === true && targetUserId === callerResult.user.id;
+  if (callerProfile.role !== 'admin' && !selfDelete) {
+    return respond(403, { ok: false, message: 'Only an administrator can delete another account.' });
+  }
+  if (selfDelete && callerProfile.role === 'admin') {
+    return respond(403, { ok: false, message: 'Administrator self-deletion is disabled. Ask another administrator to manage this account.' });
   }
   if (targetUserId === callerResult.user.id) {
     return respond(400, { ok: false, message: 'You cannot remove your own administrator account.' });
@@ -111,6 +118,35 @@ Deno.serve(async (request: Request) => {
   const { data: targetAuth, error: targetAuthError } = await adminClient.auth.admin.getUserById(targetUserId);
   if (targetAuthError || !targetAuth.user) {
     return respond(404, { ok: false, message: 'The sign-in account could not be found.' });
+  }
+
+  if (selfDelete) {
+    // Do not remove an account while it is responsible for active marketplace work.
+    const activeOrderStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'accepted', 'picked_up'];
+    if (targetProfile.role === 'customer') {
+      const { count, error } = await adminClient.from('orders').select('id', { count: 'exact', head: true })
+        .eq('customer_id', targetUserId).in('status', activeOrderStatuses);
+      if (error || (count || 0) > 0) return respond(409, { ok: false, message: 'Complete or cancel your active orders before deleting your account.' });
+    }
+    if (targetProfile.role === 'merchant') {
+      const { data: stores, error: storeError } = await adminClient.from('stores').select('id').eq('owner_id', targetUserId);
+      if (storeError) return respond(500, { ok: false, message: 'Could not verify your store orders. No account was deleted.' });
+      const storeIds = (stores || []).map((store) => store.id);
+      if (storeIds.length) {
+        const { count, error } = await adminClient.from('orders').select('id', { count: 'exact', head: true })
+          .in('store_id', storeIds).in('status', activeOrderStatuses);
+        if (error || (count || 0) > 0) return respond(409, { ok: false, message: 'Resolve all active store orders before deleting your account.' });
+      }
+    }
+    if (targetProfile.role === 'dasher') {
+      const { data: dasherProfile, error: dasherError } = await adminClient.from('dasher_profiles').select('id').eq('user_id', targetUserId).maybeSingle();
+      if (dasherError) return respond(500, { ok: false, message: 'Could not verify your active deliveries. No account was deleted.' });
+      if (dasherProfile?.id) {
+        const { count, error } = await adminClient.from('deliveries').select('id', { count: 'exact', head: true })
+          .eq('dasher_id', dasherProfile.id).not('status', 'in', '(delivered,cancelled)');
+        if (error || (count || 0) > 0) return respond(409, { ok: false, message: 'Finish or hand off your active delivery before deleting your account.' });
+      }
+    }
   }
 
   let storagePaths: string[];
@@ -239,7 +275,7 @@ Deno.serve(async (request: Request) => {
     });
   }
 
-  const { error: auditError } = await adminClient.from('admin_audit_logs').insert({
+  const { error: auditError } = selfDelete ? { error: null } : await adminClient.from('admin_audit_logs').insert({
     admin_user_id: callerResult.user.id,
     action: 'user_account_permanently_deleted',
     target_user_id: null,
@@ -256,7 +292,7 @@ Deno.serve(async (request: Request) => {
   return respond(200, {
     ok: true,
     action: 'hard_deleted',
-    message: 'The account was permanently deleted. Approved partner identity records and documents were retained for administrator review.',
+    message: selfDelete ? 'Your Dhaqso account was permanently deleted. Approved partner identity records were retained where required for review and compliance.' : 'The account was permanently deleted. Approved partner identity records and documents were retained for administrator review.',
     identityRecordsArchived: archiveRows.length,
     identityDocumentsRetained: retainedPaths.size,
     auditLogged: !auditError,
