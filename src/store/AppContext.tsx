@@ -243,9 +243,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         const { data: profile } = await supabase
           .from('profiles')
-          .select('full_name,email,phone,role')
+          .select('full_name,email,phone,role,is_active')
           .eq('id', sessionUser.id)
           .maybeSingle();
+
+        if (profile?.is_active === false) {
+          await supabase.auth.signOut();
+          if (!alive) return;
+          setUser(null);
+          return;
+        }
         const { data: accountState } = await supabase
           .from('account_statuses')
           .select('status')
