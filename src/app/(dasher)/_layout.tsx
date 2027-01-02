@@ -27,6 +27,7 @@ export default function DasherLayout() {
         <Stack.Screen name="history" options={{ title: 'Delivery History' }} />
         <Stack.Screen name="earnings" options={{ title: 'Earnings' }} />
         <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+        <Stack.Screen name="assistant" options={{ title: "Dhaqso AI" }} />
       </Stack>
       <DasherNav />
     </View>
