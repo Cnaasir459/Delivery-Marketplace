@@ -40,7 +40,7 @@ jobs:
           node --version
           java -version
           echo "ANDROID_HOME=$ANDROID_HOME"
-          adb version
+          test -d "$ANDROID_HOME/platform-tools" || { echo "Android platform-tools are missing from the runner." >&2; exit 1; }
 
       - name: Resolve Expo package lock
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -104,7 +104,12 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" verify --verbose "$APK"
-          echo "APK package: $(aapt dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt -print | sort -V | tail -1)"
+          if [ -z "$AAPT" ] || [ ! -x "$AAPT" ]; then
+            echo "Android aapt tool was not found." >&2
+            exit 1
+          fi
+          echo "APK package: $("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
           ls -lh "$APK"
 
           mkdir -p build/android
