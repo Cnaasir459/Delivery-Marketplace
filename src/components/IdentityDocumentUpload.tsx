@@ -11,8 +11,6 @@ type Side = 'front' | 'back';
 type DocumentPaths = { type: DocumentType; front_path?: string; back_path?: string };
 type Props = { userId: string; role: PartnerRole };
 
-const BUCKET = 'identity-documents';
-
 export function IdentityDocumentUpload({ userId, role }: Props) {
   const table = role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
   const [documentType, setDocumentType] = useState<DocumentType>('national_id');
