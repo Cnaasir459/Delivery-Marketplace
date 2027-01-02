@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
@@ -21,15 +21,12 @@ import { Header } from '../../components/Header';
 import { CustomerNav } from '../../components/CustomerNav';
 import { GlobalOverlays } from '../../components/GlobalOverlays';
 import { ToastHost } from '../../components/ToastHost';
+import { roleDestination } from '../../lib/role-routing';
 
 export default function CustomerLayout() {
   const { user } = useApp();
-  
-  // Only customers should be in this app
-  if (user?.role && user.role !== 'customer') {
-    // Redirect to appropriate role app by letting the root layout handle it
-    return null;
-  }
+
+  if (user && user.role !== 'customer') return <Redirect href={roleDestination(user) as any} />;
 
   return (
     <View style={styles.root}>
@@ -42,7 +39,7 @@ export default function CustomerLayout() {
           contentStyle: { backgroundColor: C.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'SomaliDash' }} />
+        <Stack.Screen name="index" options={{ title: 'Dhaqso' }} />
         <Stack.Screen name="search" options={{ title: 'Search' }} />
         <Stack.Screen name="orders" options={{ title: 'Your orders' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Order details' }} />
