@@ -13,8 +13,8 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FF3008",
-        "foregroundImage": "./assets/images/dhaqso-foreground.png",
-        "monochromeImage": "./assets/images/dhaqso-foreground.png"
+        "foregroundImage": "./assets/images/dhaqso-icon.png",
+        "monochromeImage": "./assets/images/dhaqso-icon.png"
       },
       "predictiveBackGestureEnabled": false
     },
