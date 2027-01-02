@@ -86,7 +86,25 @@ jobs:
 
       - name: Compile iOS application (unsigned)
         shell: bash
+        env:
+          # These are public client-side Supabase values; Expo inlines EXPO_PUBLIC_* at bundle time.
+          EXPO_PUBLIC_SUPABASE_URL: https://tdhjhovtzkitlmhqwtpz.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_sZWYcCSSluVBLdD7DfLncQ_Ls744fVt
         run: |
+          set -euo pipefail
+          if [[ -z "${EXPO_PUBLIC_SUPABASE_URL:-}" || -z "${EXPO_PUBLIC_SUPABASE_ANON_KEY:-}" ]]; then
+            echo "Required Supabase public configuration is missing; refusing to package a crashing app." >&2
+            exit 1
+          fi
+          case "$EXPO_PUBLIC_SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "Supabase URL is not a valid project URL." >&2; exit 1 ;;
+          esac
+          case "$EXPO_PUBLIC_SUPABASE_ANON_KEY" in
+            sb_publishable_*|eyJ*) ;;
+            *) echo "Supabase client key has an unexpected format." >&2; exit 1 ;;
+          esac
+          echo "Supabase public build configuration is present (key value not printed)."
           set -o pipefail
           xcodebuild \
             -workspace "${{ steps.xcode.outputs.workspace }}" \
@@ -121,9 +139,18 @@ jobs:
             exit 1
           fi
 
+          JS_BUNDLE="$(find "$APP_PATH" -type f -name 'main.jsbundle' -print -quit)"
+          if [ -z "$JS_BUNDLE" ] || [ ! -s "$JS_BUNDLE" ]; then
+            echo "Built app is missing its embedded React Native JavaScript bundle; refusing to package an app that will fail at launch." >&2
+            find "$APP_PATH" -maxdepth 3 -type f | head -80 >&2 || true
+            exit 1
+          fi
+
           echo "Built app: $APP_PATH"
           echo "Bundle identifier: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")"
           echo "Executable: $EXECUTABLE"
+          echo "Embedded JS bundle: $JS_BUNDLE ($(du -h "$JS_BUNDLE" | awk '{print $1}'))"
+          du -sh "$APP_PATH"
 
           mkdir -p build/ipa/Payload
           ditto "$APP_PATH" "build/ipa/Payload/$(basename "$APP_PATH")"
