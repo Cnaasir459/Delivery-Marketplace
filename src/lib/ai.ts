@@ -17,13 +17,14 @@ export type DhaqsoAiResponse = {
 export async function askDhaqsoAI(
   task: DhaqsoAiTask,
   prompt: string,
+  language: 'en' | 'so' = 'en',
 ): Promise<DhaqsoAiResponse> {
   const cleanPrompt = prompt.trim();
   if (!cleanPrompt) throw new Error('Enter a question first.');
   if (cleanPrompt.length > 4000) throw new Error('Keep the question under 4,000 characters.');
 
   const { data, error } = await supabase.functions.invoke('dhaqso-ai', {
-    body: { task, prompt: cleanPrompt },
+    body: { task, prompt: cleanPrompt, language },
   });
 
   if (error) {
