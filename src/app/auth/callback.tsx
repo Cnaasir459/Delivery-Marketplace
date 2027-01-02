@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '../../components/Button';
-import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
 import { C } from '../../theme';
 
@@ -14,7 +13,6 @@ function first(value: string | string[] | undefined): string {
 
 export default function OAuthCallbackScreen() {
   const params = useLocalSearchParams<{ code?: string | string[]; role?: string | string[]; error?: string | string[]; error_description?: string | string[] }>();
-  const { user } = useApp();
   const [message, setMessage] = useState('Completing secure sign-in…');
   const [error, setError] = useState('');
   const [actualRole, setActualRole] = useState<Role | null>(null);
