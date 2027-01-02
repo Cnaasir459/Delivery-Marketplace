@@ -74,6 +74,7 @@ export default function CheckoutScreen() {
   const [co, setCo] = useState<CheckoutState | null>(null);
   const [placingDemo, setPlacingDemo] = useState(false);
   const [deliveryPin, setDeliveryPin] = useState<MapPinCoordinate | null>(null);
+  const [detectingPin, setDetectingPin] = useState(false);
   const autoPinAttempted = useRef(false);
   const isDemoStore = cart.restaurantId === '00000000-0000-4000-8000-000000000501';
   const coRef = useRef<CheckoutState | null>(null);
@@ -88,37 +89,59 @@ export default function CheckoutScreen() {
   const hasCart = cart.items.length > 0 && !!restaurant;
   const totals = totalsFor(restaurant || null);
 
+  const detectDeliveryPin = useCallback(async (showErrors = false) => {
+    let permission = await ExpoLocation.getForegroundPermissionsAsync();
+    if (permission.status !== 'granted' && permission.canAskAgain) {
+      permission = await ExpoLocation.requestForegroundPermissionsAsync();
+    }
+    if (permission.status !== 'granted') {
+      if (showErrors) {
+        toast(
+          permission.canAskAgain
+            ? 'Allow SomaliDash to access your location, or place the delivery pin on the map.'
+            : 'Enable location access for SomaliDash in iPhone Settings, then try again.',
+          'error'
+        );
+      }
+      return;
+    }
+    let position = await ExpoLocation.getLastKnownPositionAsync({
+      maxAge: 5 * 60 * 1000,
+      requiredAccuracy: 2000,
+    }).catch(() => null);
+    if (!position) {
+      position = await ExpoLocation.getCurrentPositionAsync({
+        accuracy: ExpoLocation.Accuracy.Balanced,
+        mayShowUserSettingsDialog: true,
+      });
+    }
+    const { latitude, longitude } = position.coords;
+    if (latitude < -2 || latitude > 12.5 || longitude < 40 || longitude > 52) {
+      if (showErrors) toast('Your current location is outside the SomaliDash service area.', 'error');
+      return;
+    }
+    setDeliveryPin((current) => current || { latitude, longitude });
+  }, [toast]);
+
+  const requestDeliveryPin = useCallback(async () => {
+    if (detectingPin) return;
+    setDetectingPin(true);
+    try {
+      await detectDeliveryPin(true);
+    } catch {
+      toast('Could not read your GPS location. Check location permissions and try again.', 'error');
+    } finally {
+      setDetectingPin(false);
+    }
+  }, [detectDeliveryPin, detectingPin, toast]);
+
   useEffect(() => {
     if (autoPinAttempted.current || (location.mode === 'pickup' && !isDemoStore) || deliveryPin) return;
     autoPinAttempted.current = true;
-    let active = true;
-    const detectDeliveryPin = async () => {
-      let permission = await ExpoLocation.getForegroundPermissionsAsync();
-      if (permission.status !== 'granted' && permission.canAskAgain) {
-        permission = await ExpoLocation.requestForegroundPermissionsAsync();
-      }
-      if (permission.status !== 'granted') return;
-      let position = await ExpoLocation.getLastKnownPositionAsync({
-        maxAge: 5 * 60 * 1000,
-        requiredAccuracy: 2000,
-      }).catch(() => null);
-      if (!position) {
-        position = await ExpoLocation.getCurrentPositionAsync({
-          accuracy: ExpoLocation.Accuracy.Balanced,
-          mayShowUserSettingsDialog: true,
-        });
-      }
-      const { latitude, longitude } = position.coords;
-      // Keep automatic pins inside Somalia; otherwise let the customer choose manually.
-      if (active && latitude >= -2 && latitude <= 12.5 && longitude >= 40 && longitude <= 52) {
-        setDeliveryPin((current) => current || { latitude, longitude });
-      }
-    };
-    void detectDeliveryPin().catch(() => {
-      // Manual map placement remains available if GPS is unavailable.
+    void detectDeliveryPin(false).catch(() => {
+      // The customer can retry from the delivery-pin section or place the pin manually.
     });
-    return () => { active = false; };
-  }, [location.mode, deliveryPin, isDemoStore]);
+  }, [location.mode, deliveryPin, isDemoStore, detectDeliveryPin]);
 
   const scrollTop = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
 
@@ -492,6 +515,8 @@ export default function CheckoutScreen() {
                   onDropoff={setDropoff}
                   deliveryPin={deliveryPin}
                   onDeliveryPinChange={setDeliveryPin}
+                  onDetectLocation={() => void requestDeliveryPin()}
+                  detectingLocation={detectingPin}
                   onAutofill={() => autofill(1)}
                   onNext={next}
                   onBack={goBack}
