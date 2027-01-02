@@ -53,6 +53,7 @@ export default function MerchantLayout() {
         <Stack.Screen name="product/[id]" options={{ title: 'Product Details' }} />
         <Stack.Screen name="analytics" options={{ title: 'Analytics' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="assistant" options={{ title: "Dhaqso AI" }} />
         <Stack.Screen name="application-status" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="account-suspended" options={{ presentation: 'fullScreenModal' }} />
       </Stack>

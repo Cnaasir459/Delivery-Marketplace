@@ -22,6 +22,7 @@ export function CustomerNav() {
   const saved = pathname.includes('saved') || params.view === 'saved';
   const home = (pathname === '/(customer)' || pathname === '/(customer)/') && !saved;
   const orders = pathname.startsWith('/(customer)/orders') || pathname.startsWith('/orders');
+  const assistant = pathname.startsWith('/(customer)/assistant');
   const account = pathname.startsWith('/(customer)/account') || pathname.startsWith('/account');
   const search = pathname.startsWith('/(customer)/search') || pathname.startsWith('/search');
 
@@ -64,6 +65,11 @@ export function CustomerNav() {
           <Text style={[styles.label, account && styles.labelActive]}>{t(language, 'account')}</Text>
         </Pressable>
         
+        <Pressable onPress={() => router.push('/(customer)/assistant' as any)} accessibilityRole="button" accessibilityLabel="Dhaqso AI" style={styles.item}>
+          <Icon name="chat" size={22} color={assistant ? C.red : C.muted} />
+          <Text style={[styles.label, assistant && styles.labelActive]}>AI</Text>
+        </Pressable>
+
         <Pressable onPress={openCart} accessibilityRole="button" accessibilityLabel="Open cart" style={styles.item}>
           <Icon name="bag" size={22} color={C.muted} />
           <Text style={styles.label}>{t(language, 'cart')}</Text>
@@ -97,7 +103,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     elevation: 8,
   },
-  item: { minWidth: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   iconWrap: { width: 38, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: C.red },
   label: { fontSize: 10.5, fontWeight: '700', color: C.muted },

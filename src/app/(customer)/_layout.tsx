@@ -52,6 +52,7 @@ export default function CustomerLayout() {
         <Stack.Screen name="checkout" options={{ presentation: 'modal' }} />
         <Stack.Screen name="confirmation" options={{ title: 'Order Confirmed' }} />
         <Stack.Screen name="account" options={{ title: 'Account' }} />
+        <Stack.Screen name="assistant" options={{ title: "Dhaqso AI" }} />
         <Stack.Screen name="saved" options={{ presentation: 'modal', title: 'Saved' }} />
         <Stack.Screen name="account-suspended" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="application-status" options={{ presentation: 'fullScreenModal' }} />
