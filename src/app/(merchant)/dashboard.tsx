@@ -59,7 +59,7 @@ export default function MerchantDashboard() {
           setError('');
         } else {
           setNeedsStoreSetup(false);
-          setError('No approved merchant application was found for this signed-in account in the connected SomaliDash project.');
+          setError('No approved merchant application was found for this signed-in account.');
         }
       }
       setLoading(false);
@@ -135,7 +135,7 @@ export default function MerchantDashboard() {
       >
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>MERCHANT WORKSPACE</Text>
-          <Text style={styles.title}>Good day, {user?.name?.split(' ')[0] || 'Merchant'}</Text>
+          <Text style={styles.title}>{'Welcome back'}</Text>
           <Text style={styles.subtitle}>{store?.name || 'Your business overview'}</Text>
         </View>
 
