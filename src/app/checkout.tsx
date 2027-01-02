@@ -164,7 +164,7 @@ export default function CheckoutScreen() {
         const { data, error } = await supabase.rpc('create_demo_order', {
           p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
           p_delivery_address: [cur.details.address, cur.details.apt].filter(Boolean).join(', '),
-          p_delivery_city: cur.details.city || location.city,
+          p_delivery_city: (cur.details.city || location.city).split(',')[0].trim(),
           p_delivery_town: location.town || null,
           p_delivery_region: cur.details.state || location.state || null,
           p_delivery_latitude: deliveryPin?.latitude ?? null,
