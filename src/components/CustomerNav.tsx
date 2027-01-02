@@ -45,7 +45,7 @@ export function CustomerNav() {
         </Pressable>
         
         <Pressable onPress={() => router.push('/(customer)/orders' as any)} accessibilityRole="button" accessibilityLabel="Orders" style={styles.item}>
-          <Icon name="package" size={22} color={orders ? C.red : C.muted} />
+          <Icon name="bag-fill" size={22} color={orders ? C.red : C.muted} />
           <Text style={[styles.label, orders && styles.labelActive]}>{language === 'so' ? 'Dalabyo' : 'Orders'}</Text>
         </Pressable>
 
