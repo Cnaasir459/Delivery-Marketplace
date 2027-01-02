@@ -31,7 +31,12 @@ export default function ApplicationStatusScreen() {
       const documents = (data?.application_data as Record<string, unknown> | undefined)?.identity_documents as { front_path?: unknown; back_path?: unknown } | undefined;
       const documentsComplete = typeof documents?.front_path === 'string' && !!documents.front_path
         && typeof documents?.back_path === 'string' && !!documents.back_path;
-      const nextStatus = (!documentsComplete ? 'incomplete' : data?.application_status || 'pending') as ApplicationStatus;
+      const savedStatus = data?.application_status as ApplicationStatus | null;
+      const submittedStatus = savedStatus === 'pending' || savedStatus === 'under_review'
+        || savedStatus === 'approved' || savedStatus === 'rejected' || savedStatus === 'suspended';
+      // A submitted review status is authoritative: never ask for ID uploads again
+      // while the application is pending or already being reviewed.
+      const nextStatus = (submittedStatus ? savedStatus : !documentsComplete ? 'incomplete' : savedStatus || 'pending') as ApplicationStatus;
       setStatus(nextStatus);
       setReason(data?.rejection_reason || '');
       if (nextStatus === 'approved' && refreshAuth && !authRefreshRequested.current) {
@@ -106,7 +111,8 @@ export default function ApplicationStatusScreen() {
           <Text style={styles.help}>{status === 'incomplete' ? 'Your application will not be sent for review until both identity images are saved.' : status === 'pending' && language === 'so' ? 'Codsigaaga waa la helay. Waxaan si toos ah u hubinaynaa wixii isbeddel ah.' : 'You do not need to restart the app. Approval updates automatically.'}</Text>
           <Text style={styles.support}>Need help? support@somalidash.com</Text>
         </View>
-        {user?.id && (user.role === 'dasher' || user.role === 'merchant') ? (
+        {user?.id && (user.role === 'dasher' || user.role === 'merchant')
+          && (status === 'incomplete' || status === 'rejected') ? (
           <IdentityDocumentUpload userId={user.id} role={user.role} />
         ) : null}
       </ScrollView>
