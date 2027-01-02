@@ -55,13 +55,26 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
   };
 
   const upload = async (uri: string, side: Side): Promise<string> => {
+    // React Native file-URI fetches can label image Blobs as text/plain.
+    // Upload the raw bytes with an explicit image content type instead.
+    const extension = uri.split('?')[0].split('.').pop()?.toLowerCase() || '';
+    const contentType = extension === 'png'
+      ? 'image/png'
+      : extension === 'webp'
+        ? 'image/webp'
+        : 'image/jpeg';
     const response = await fetch(uri);
-    const blob = await response.blob();
-    if (blob.size > 8 * 1024 * 1024) throw new Error('Each image must be smaller than 8 MB.');
-    const contentType = blob.type && ['image/jpeg', 'image/png', 'image/webp'].includes(blob.type) ? blob.type : 'image/jpeg';
-    const extension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-    const path = userId + '/' + role + '/' + side + '-' + Date.now() + '.' + extension;
-    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType, cacheControl: '3600', upsert: false });
+    if (!response.ok) throw new Error('Could not read the selected image.');
+    const bytes = await response.arrayBuffer();
+    if (!bytes.byteLength) throw new Error('The selected image is empty.');
+    if (bytes.byteLength > 8 * 1024 * 1024) throw new Error('Each image must be smaller than 8 MB.');
+    const fileExtension = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+    const path = userId + '/' + role + '/' + side + '-' + Date.now() + '.' + fileExtension;
+    const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
+      contentType,
+      cacheControl: '3600',
+      upsert: false,
+    });
     if (error) throw error;
     return path;
   };
