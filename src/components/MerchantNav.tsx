@@ -29,7 +29,8 @@ export function MerchantNav() {
     { key: 'orders', label: t(language, 'orders'), icon: 'bag' as const, active: orders },
     { key: 'products', label: t(language, 'products'), icon: 'menu' as const, active: products },
     { key: 'analytics', label: t(language, 'analytics'), icon: 'work' as const, active: analytics },
-    { key: 'settings', label: t(language, 'settings'), icon: 'edit' as const, active: settings },
+    { key: 'settings', label: t(language, 'settings'), icon: 'edit' as const, active: pathname === '/(merchant)/assistant' },
+    { key: 'assistant', label: 'AI', icon: 'sparkles' as const, active: pathname === '/(merchant)/assistant' },
   ];
 
   return (
