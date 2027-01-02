@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
 import { uploadPartnerIdentityImage } from '../lib/identity-documents';
@@ -9,9 +9,9 @@ type PartnerRole = 'dasher' | 'merchant';
 type DocumentType = 'national_id' | 'passport';
 type Side = 'front' | 'back';
 type DocumentPaths = { type: DocumentType; front_path?: string; back_path?: string };
-type Props = { userId: string; role: PartnerRole };
+type Props = { userId: string; role: PartnerRole; onSubmitted?: () => void | Promise<void> };
 
-export function IdentityDocumentUpload({ userId, role }: Props) {
+export function IdentityDocumentUpload({ userId, role, onSubmitted }: Props) {
   const table = role === 'merchant' ? 'merchant_applications' : 'dasher_applications';
   const [documentType, setDocumentType] = useState<DocumentType>('national_id');
   const [frontUri, setFrontUri] = useState<string | null>(null);
@@ -23,15 +23,26 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
   const [saving, setSaving] = useState(false);
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState('');
+  const [phone, setPhone] = useState('');
+  const [vehicleType, setVehicleType] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [businessCity, setBusinessCity] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from(table).select('application_data').eq('user_id', userId).maybeSingle();
     if (!error && data?.application_data) {
-      const saved = (data.application_data as Record<string, unknown>).identity_documents as DocumentPaths | undefined;
+      const application = data.application_data as Record<string, unknown>;
+      const saved = application.identity_documents as DocumentPaths | undefined;
       if (saved?.type) {
         setPaths(saved);
         setDocumentType(saved.type);
       }
+      setPhone(typeof application.phone === 'string' ? application.phone : '');
+      setVehicleType(typeof application.vehicle_type === 'string' ? application.vehicle_type : '');
+      setBusinessName(typeof application.business_name === 'string' ? application.business_name : '');
+      setBusinessAddress(typeof application.address === 'string' ? application.address : '');
+      setBusinessCity(typeof application.business_city === 'string' ? application.business_city : '');
     }
     setLoading(false);
   }, [table, userId]);
@@ -64,6 +75,14 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
     uploadPartnerIdentityImage(userId, role, side, uri, mimeType);
 
   const save = async () => {
+    if (role === 'dasher' && (!phone.trim() || !vehicleType.trim())) {
+      setMessage('Enter your phone number and delivery method before submitting.');
+      return;
+    }
+    if (role === 'merchant' && (!phone.trim() || !businessName.trim() || !businessAddress.trim())) {
+      setMessage('Enter your phone number, business name and business address before submitting.');
+      return;
+    }
     if (!consent) {
       setMessage('Please confirm that these are your documents and agree to verification.');
       return;
@@ -95,7 +114,17 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
         if (authError) throw authError;
         baseData = (authData.user?.user_metadata?.application_data || {}) as Record<string, unknown>;
       }
-      const applicationData = { ...baseData, identity_documents: next };
+      const applicationData = {
+        ...baseData,
+        phone: phone.trim(),
+        ...(role === 'dasher' ? { vehicle_type: vehicleType.trim() } : {}),
+        ...(role === 'merchant' ? {
+          business_name: businessName.trim(),
+          address: businessAddress.trim(),
+          business_city: businessCity.trim(),
+        } : {}),
+        identity_documents: next,
+      };
       const { error: submitError } = await supabase.rpc('submit_role_application', {
         requested_role: role,
         application_data: applicationData,
@@ -106,7 +135,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       setBackUri(null);
       setFrontMime(null);
       setBackMime(null);
-      setMessage('Identity documents submitted securely. Your application is ready for admin review.');
+      setMessage('Your details and identity documents were submitted securely. Your application is now awaiting review.');
+      await onSubmitted?.();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not upload identity documents.');
     } finally {
@@ -130,6 +160,25 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       </View>
       {loading ? <ActivityIndicator color={C.red} /> : (
         <>
+          <View style={styles.formFields}>
+            <Text style={styles.fieldLabel}>Phone number</Text>
+            <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="Your phone number" placeholderTextColor="#9AA2AC" style={styles.input} />
+            {role === 'dasher' ? (
+              <>
+                <Text style={styles.fieldLabel}>Vehicle or delivery method</Text>
+                <TextInput value={vehicleType} onChangeText={setVehicleType} placeholder="Motorcycle, bicycle, car…" placeholderTextColor="#9AA2AC" style={styles.input} />
+              </>
+            ) : (
+              <>
+                <Text style={styles.fieldLabel}>Business name</Text>
+                <TextInput value={businessName} onChangeText={setBusinessName} placeholder="Your business name" placeholderTextColor="#9AA2AC" style={styles.input} />
+                <Text style={styles.fieldLabel}>Business address</Text>
+                <TextInput value={businessAddress} onChangeText={setBusinessAddress} placeholder="Street or area" placeholderTextColor="#9AA2AC" style={styles.input} />
+                <Text style={styles.fieldLabel}>Business city (optional)</Text>
+                <TextInput value={businessCity} onChangeText={setBusinessCity} placeholder="Mogadishu, Afgoye…" placeholderTextColor="#9AA2AC" style={styles.input} />
+              </>
+            )}
+          </View>
           <PhotoField title={documentType === 'passport' ? 'Passport — photo page (front)' : 'National ID — front'} uri={frontUri} saved={documentType === paths.type && Boolean(paths.front_path)} onCamera={() => void choose('front', 'camera')} onLibrary={() => void choose('front', 'library')} />
           <PhotoField title={documentType === 'passport' ? 'Passport — back cover' : 'National ID — back'} uri={backUri} saved={documentType === paths.type && Boolean(paths.back_path)} onCamera={() => void choose('back', 'camera')} onLibrary={() => void choose('back', 'library')} />
           <Pressable onPress={() => setConsent((value) => !value)} style={styles.consentRow}>
@@ -166,6 +215,9 @@ const styles = StyleSheet.create({
   title: { color: '#20232B', fontSize: 17, fontWeight: '900' },
   description: { color: '#78828E', fontSize: 11, lineHeight: 17, marginTop: 6, marginBottom: 14 },
   typeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  formFields: { marginBottom: 12 },
+  fieldLabel: { color: '#303640', fontSize: 11, fontWeight: '800', marginTop: 8, marginBottom: 6 },
+  input: { minHeight: 44, borderWidth: 1, borderColor: '#E1E5EA', borderRadius: 10, paddingHorizontal: 12, color: '#20232B', backgroundColor: '#FAFBFC', fontSize: 12 },
   typeButton: { flex: 1, borderWidth: 1, borderColor: '#E5E8ED', borderRadius: 11, paddingVertical: 10, alignItems: 'center' },
   typeSelected: { borderColor: C.red, backgroundColor: '#FFF2EF' },
   typeText: { color: '#69737F', fontSize: 10, fontWeight: '800' },

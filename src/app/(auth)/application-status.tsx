@@ -113,7 +113,7 @@ export default function ApplicationStatusScreen() {
         </View>
         {user?.id && (user.role === 'dasher' || user.role === 'merchant')
           && (status === 'incomplete' || status === 'rejected') ? (
-          <IdentityDocumentUpload userId={user.id} role={user.role} />
+          <IdentityDocumentUpload userId={user.id} role={user.role} onSubmitted={() => fetchStatus(true)} />
         ) : null}
       </ScrollView>
     </View>
