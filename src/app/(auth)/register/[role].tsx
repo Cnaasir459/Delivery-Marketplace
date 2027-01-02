@@ -15,6 +15,7 @@ export default function RoleRegistrationScreen() {
   const role: PublicRole = params.role === 'dasher' || params.role === 'merchant' ? params.role : 'customer';
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
@@ -55,6 +56,8 @@ export default function RoleRegistrationScreen() {
     setSuccess('');
     try {
       if (!name.trim() || !email.trim() || password.length < 8) throw new Error('Enter a name, email and password with at least 8 characters.');
+      const normalizedUsername = username.trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/.test(normalizedUsername)) throw new Error('Username must be 3–24 characters, start and end with a letter or number, and use only letters, numbers, dots or underscores.');
       if (role !== 'customer' && !phone.trim()) throw new Error('Phone number is required.');
       if (role === 'dasher' && !vehicle.trim()) throw new Error('Vehicle or delivery method is required.');
       if (role === 'merchant' && (!businessName.trim() || !address.trim() || !businessCity.trim())) throw new Error('Business name, address and city are required.');
@@ -73,6 +76,7 @@ export default function RoleRegistrationScreen() {
         options: {
           data: {
             full_name: name.trim(),
+            username: normalizedUsername,
             phone: phone.trim(),
             requested_role: role,
             application_data: applicationData,
@@ -118,6 +122,7 @@ export default function RoleRegistrationScreen() {
           {role === 'customer' ? 'Start browsing and ordering.' : 'Your application will be reviewed before access is approved.'}
         </Text>
         <Field label="Full name" value={name} onChangeText={setName} />
+        <Field label="Username (unique)" value={username} onChangeText={setUsername} autoCapitalize="none" />
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
         {role !== 'customer' ? <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" /> : null}
