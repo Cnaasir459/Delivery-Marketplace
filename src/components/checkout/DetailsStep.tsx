@@ -153,12 +153,12 @@ export function DetailsStep({ details, errors, pickup, restaurant, onChange, onD
       {!pickup ? (
         <View style={styles.pinSection}>
           <Text style={styles.optTitle}>Pin your exact delivery location</Text>
-          <Text style={styles.pinHint}>Move the map and tap the exact building or entrance. This pin guides your dasher; the typed address alone may not be precise enough.</Text>
+          <Text style={styles.pinHint}>We detect your location and place the pin automatically. Move the map and tap only if you need to correct the exact building or entrance.</Text>
           <AddressPinPicker city={details.city} value={deliveryPin} onChange={(coordinate) => onDeliveryPinChange?.(coordinate)} />
           <Text style={[styles.pinCoordinates, !deliveryPin && styles.pinMissing]}>
             {deliveryPin
               ? deliveryPin.latitude.toFixed(6) + ', ' + deliveryPin.longitude.toFixed(6)
-              : 'Required: tap the map to place your delivery pin'}
+              : 'Location not detected — tap the map to place your delivery pin'}
           </Text>
         </View>
       ) : null}
