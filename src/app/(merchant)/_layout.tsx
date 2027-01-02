@@ -13,8 +13,8 @@
  * Pending/rejected merchants are redirected to application-status.
  */
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Stack } from 'expo-router';
+import { ActivityIndicator, View, StyleSheet } from 'react-native';
+import { Redirect, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useApp } from '../../store/AppContext';
 import { C } from '../../theme';
@@ -22,19 +22,16 @@ import { Header } from '../../components/Header';
 import { MerchantNav } from '../../components/MerchantNav';
 import { GlobalOverlays } from '../../components/GlobalOverlays';
 import { ToastHost } from '../../components/ToastHost';
+import { roleDestination } from '../../lib/role-routing';
 
 export default function MerchantLayout() {
-  const { user } = useApp();
-  
-  // Only merchants can be in this app
-  if (user?.role && user.role !== 'merchant') {
-    return null;
-  }
+  const { user, authReady } = useApp();
 
-  // Check application status - pending users go to application-status
-  if (user?.applicationStatus !== 'approved') {
-    return null; // Let redirect handle this
-  }
+  if (!authReady) return <View style={styles.loading}><ActivityIndicator color={C.red} /></View>;
+  if (!user) return <Redirect href="/(auth)/account" />;
+  if (user.role !== 'merchant') return <Redirect href={roleDestination(user) as any} />;
+  if (user.accountStatus !== 'active') return <Redirect href="/(auth)/account-suspended" />;
+  if (user.applicationStatus !== 'approved') return <Redirect href="/(auth)/application-status" />;
 
   return (
     <View style={styles.root}>
@@ -65,6 +62,7 @@ export default function MerchantLayout() {
 }
 
 const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
   root: {
     flex: 1,
     backgroundColor: C.bg,
