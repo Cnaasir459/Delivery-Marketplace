@@ -81,15 +81,25 @@ export default function OAuthCallbackScreen() {
     }
     setSavingUsername(true);
     setError('');
-    const { error: saveError } = await supabase.from('profiles').update({ username: normalized }).eq('id', (await supabase.auth.getUser()).data.user?.id);
-    setSavingUsername(false);
-    if (saveError) {
-      setError(saveError.code === '23505' ? 'That username is already taken. Choose another.' : saveError.message);
-      return;
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw authError || new Error('Your sign-in session is unavailable. Sign in again.');
+      const { error: saveError } = await supabase
+        .from('profiles')
+        .update({ username: normalized })
+        .eq('id', authData.user.id);
+      if (saveError) {
+        setError(saveError.code === '23505' ? 'That username is already taken. Choose another.' : saveError.message);
+        return;
+      }
+      setNeedsUsername(false);
+      setFinished(true);
+      setMessage('Username saved. Loading your Dhaqso workspace…');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save your username.');
+    } finally {
+      setSavingUsername(false);
     }
-    setNeedsUsername(false);
-    setFinished(true);
-    setMessage('Username saved. Loading your Dhaqso workspace…');
   };
 
   useEffect(() => {
