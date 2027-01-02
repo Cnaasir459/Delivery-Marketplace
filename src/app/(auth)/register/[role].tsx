@@ -134,10 +134,10 @@ export default function RoleRegistrationScreen() {
             <Text style={styles.documentTitle}>Identity verification</Text>
             <Text style={styles.documentSubtitle}>Upload both sides of your Somali national ID or your passport photo page and back. Both images are required before the application can be submitted.</Text>
             <View style={styles.documentTypes}>
-              <Pressable onPress={() => setDocumentType('national_id')} style={[styles.documentType, documentType === 'national_id' && styles.documentTypeActive]}>
+              <Pressable onPress={() => { setDocumentType('national_id'); setFrontDocument(null); setBackDocument(null); }} style={[styles.documentType, documentType === 'national_id' && styles.documentTypeActive]}>
                 <Text style={[styles.documentTypeText, documentType === 'national_id' && styles.documentTypeTextActive]}>National ID</Text>
               </Pressable>
-              <Pressable onPress={() => setDocumentType('passport')} style={[styles.documentType, documentType === 'passport' && styles.documentTypeActive]}>
+              <Pressable onPress={() => { setDocumentType('passport'); setFrontDocument(null); setBackDocument(null); }} style={[styles.documentType, documentType === 'passport' && styles.documentTypeActive]}>
                 <Text style={[styles.documentTypeText, documentType === 'passport' && styles.documentTypeTextActive]}>Passport</Text>
               </Pressable>
             </View>
