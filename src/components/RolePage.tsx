@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../theme';
@@ -29,7 +29,7 @@ const descriptionFor = (value: string) => {
   return 'A focused workspace for reviewing and managing this part of SomaliDash.';
 };
 
-export function RolePage({ title, subtitle, sections, onSignOut }: { title: string; subtitle: string; sections: string[]; onSignOut?: () => void }) {
+export function RolePage({ title, subtitle, sections, onSignOut, footer }: { title: string; subtitle: string; sections: string[]; onSignOut?: () => void; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const lowerTitle = title.toLowerCase();
   const isDasher = lowerTitle.includes('deliver') || lowerTitle.includes('earning') || lowerTitle.includes('dasher') || lowerTitle.includes('profile');
@@ -86,6 +86,7 @@ export function RolePage({ title, subtitle, sections, onSignOut }: { title: stri
           <View style={styles.noteIcon}><Icon name="info" size={17} color="#6C7480" /></View>
           <Text style={styles.noteText}>This page shows the available workspace areas. Live records and actions appear only where the corresponding backend workflow is connected.</Text>
         </View>
+        {footer}
         {onSignOut ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Log out" onPress={onSignOut} style={styles.signOutButton}>
             <Icon name="arrow-left" size={18} color="#C43B35" />
