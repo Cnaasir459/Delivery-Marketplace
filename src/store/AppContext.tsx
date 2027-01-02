@@ -115,7 +115,7 @@ interface AppContextValue {
 
   applyLocation: (loc: LocationState) => void;
   applyBrowseLocation: (loc: LocationState) => void;
-  refreshLocation: () => void;
+  refreshLocation: () => Promise<void>;
   saveAddress: (address: Omit<SavedAddress, 'id'>) => void;
   pickCity: (cityId: string, mode?: 'delivery' | 'pickup') => void;
   submitHeroAddress: (raw: string) => HeroResult;
@@ -172,7 +172,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [topSearchOpen, setTopSearchOpen] = useState(false);
   const [language, setLanguageState] = useState<'en' | 'so'>('en');
   const [locationPermission, setLocationPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
-  const [locationRefreshKey, setLocationRefreshKey] = useState(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [confirm, setConfirm] = useState<ConfirmView | null>(null);
   const confirmCb = useRef<(() => void) | null>(null);
@@ -415,20 +414,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const detectCurrentLocation = useCallback(async () => {
-    const permission = await ExpoLocation.requestForegroundPermissionsAsync();
+    let permission = await ExpoLocation.getForegroundPermissionsAsync();
+    if (permission.status !== 'granted' && permission.canAskAgain) {
+      permission = await ExpoLocation.requestForegroundPermissionsAsync();
+    }
     if (permission.status !== 'granted') {
       setLocationPermission('denied');
-      toast('Location permission is required to detect your city and town.', 'error');
+      toast(
+        permission.canAskAgain
+          ? 'Allow SomaliDash to access your location to detect your delivery area.'
+          : 'Location access is disabled. Enable it for SomaliDash in your iPhone Settings.',
+        'error'
+      );
       return;
     }
     setLocationPermission('granted');
-    const position = await ExpoLocation.getCurrentPositionAsync({
-      accuracy: ExpoLocation.Accuracy.Highest,
-      mayShowUserSettingsDialog: true,
-    });
+
+    // Prefer a recent GPS fix for faster startup, then request a fresh fix.
+    let position = await ExpoLocation.getLastKnownPositionAsync({
+      maxAge: 5 * 60 * 1000,
+      requiredAccuracy: 2000,
+    }).catch(() => null);
+    if (!position) {
+      position = await ExpoLocation.getCurrentPositionAsync({
+        accuracy: ExpoLocation.Accuracy.Balanced,
+        mayShowUserSettingsDialog: true,
+      });
+    }
+
     const city = nearestSomaliCity(CATALOG, position.coords);
     if (!city) {
-      toast('Your GPS location is outside Somalia or could not be verified.', 'error');
+      toast('Your GPS location is outside the SomaliDash service area. Choose your city manually.', 'error');
       return;
     }
     let place: ExpoLocation.LocationGeocodedAddress | null = null;
@@ -457,22 +473,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast('Location updated to ' + (town?.name || city.name) + '.', 'ok');
   }, [applyLocation, toast]);
 
-  const refreshLocation = useCallback(() => {
-    setLocationPermission('unknown');
-    setLocationRefreshKey((key) => key + 1);
-    void detectCurrentLocation().catch(() => {
+  const refreshLocation = useCallback(async () => {
+    try {
+      await detectCurrentLocation();
+    } catch {
       setLocationPermission('denied');
-      toast('Unable to detect your location. Check GPS and try again.', 'error');
-    });
+      toast('Unable to detect your location. Check GPS and location permissions, then try again.', 'error');
+    }
   }, [detectCurrentLocation, toast]);
 
   useEffect(() => {
     if (!hydrated || locationPermission !== 'unknown') return;
-    void detectCurrentLocation().catch(() => {
-      setLocationPermission('denied');
-      toast('Unable to detect your location. Check location permission and GPS.', 'error');
-    });
-  }, [hydrated, locationPermission, locationRefreshKey, detectCurrentLocation, toast]);
+    void refreshLocation();
+  }, [hydrated, locationPermission, refreshLocation]);
 
   const saveAddressAction = useCallback((address: Omit<SavedAddress, 'id'>) => {
     const id = 'custom-' + Date.now();
