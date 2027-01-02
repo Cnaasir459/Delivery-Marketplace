@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../../components/Button';
 import { supabase } from '../../../lib/supabase';
 import { C } from '../../../theme';
+import { uploadPartnerIdentityImage } from '../../../lib/identity-documents';
 
 type PublicRole = 'customer' | 'dasher' | 'merchant';
 
@@ -19,9 +21,33 @@ export default function RoleRegistrationScreen() {
   const [vehicle, setVehicle] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [address, setAddress] = useState('');
+  const [businessCity, setBusinessCity] = useState('');
+  const [documentType, setDocumentType] = useState<'national_id' | 'passport'>('national_id');
+  const [frontDocument, setFrontDocument] = useState<{ uri: string; mimeType: string | null } | null>(null);
+  const [backDocument, setBackDocument] = useState<{ uri: string; mimeType: string | null } | null>(null);
+  const [identityConsent, setIdentityConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const chooseDocument = async (side: 'front' | 'back') => {
+    setError('');
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setError('Photo library permission is required to select your identity document.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: false,
+      quality: 0.82,
+    });
+    if (result.canceled || !result.assets[0]?.uri) return;
+    const asset = result.assets[0];
+    const selected = { uri: asset.uri, mimeType: asset.mimeType || null };
+    if (side === 'front') setFrontDocument(selected);
+    else setBackDocument(selected);
+  };
 
   const submit = async () => {
     setLoading(true);
@@ -31,12 +57,14 @@ export default function RoleRegistrationScreen() {
       if (!name.trim() || !email.trim() || password.length < 8) throw new Error('Enter a name, email and password with at least 8 characters.');
       if (role !== 'customer' && !phone.trim()) throw new Error('Phone number is required.');
       if (role === 'dasher' && !vehicle.trim()) throw new Error('Vehicle or delivery method is required.');
-      if (role === 'merchant' && (!businessName.trim() || !address.trim())) throw new Error('Business name and address are required.');
+      if (role === 'merchant' && (!businessName.trim() || !address.trim() || !businessCity.trim())) throw new Error('Business name, address and city are required.');
+      if (role !== 'customer' && (!frontDocument || !backDocument)) throw new Error('Upload both the front and back of your national ID or passport.');
+      if (role !== 'customer' && !identityConsent) throw new Error('Confirm that the documents belong to you before submitting.');
 
       const applicationData = role === 'dasher'
         ? { phone: phone.trim(), vehicle_type: vehicle.trim() }
         : role === 'merchant'
-          ? { phone: phone.trim(), business_name: businessName.trim(), address: address.trim() }
+          ? { phone: phone.trim(), business_name: businessName.trim(), address: address.trim(), business_city: businessCity.trim() }
           : {};
 
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -53,14 +81,24 @@ export default function RoleRegistrationScreen() {
       });
       if (authError) throw authError;
 
-      if (role !== 'customer' && authData.session) {
+      if (role !== 'customer' && authData.session && authData.user) {
+        const frontPath = await uploadPartnerIdentityImage(authData.user.id, role, 'front', frontDocument!.uri, frontDocument!.mimeType);
+        const backPath = await uploadPartnerIdentityImage(authData.user.id, role, 'back', backDocument!.uri, backDocument!.mimeType);
+        const { error: applicationError } = await supabase.rpc('submit_role_application', {
+          requested_role: role,
+          application_data: {
+            ...applicationData,
+            identity_documents: { type: documentType, front_path: frontPath, back_path: backPath },
+          },
+        });
+        if (applicationError) throw applicationError;
         router.replace('/(auth)/application-status');
         return;
       }
       setSuccess(
         role === 'customer'
           ? 'Account created. Check your email to confirm your account.'
-          : 'Account created. Confirm your email, then sign in. You must upload the front and back of your national ID or passport from Application Status before your application can be reviewed.'
+          : 'Account created. Confirm your email, then sign in. Your application is not submitted or marked pending until both identity photos are uploaded.'
       );
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Registration failed.');
@@ -88,7 +126,34 @@ export default function RoleRegistrationScreen() {
           <>
             <Field label="Business name" value={businessName} onChangeText={setBusinessName} />
             <Field label="Business address" value={address} onChangeText={setAddress} />
+            <Field label="Business city" value={businessCity} onChangeText={setBusinessCity} />
           </>
+        ) : null}
+        {role !== 'customer' ? (
+          <View style={styles.documentSection}>
+            <Text style={styles.documentTitle}>Identity verification</Text>
+            <Text style={styles.documentSubtitle}>Upload both sides of your Somali national ID or your passport photo page and back. Both images are required before the application can be submitted.</Text>
+            <View style={styles.documentTypes}>
+              <Pressable onPress={() => setDocumentType('national_id')} style={[styles.documentType, documentType === 'national_id' && styles.documentTypeActive]}>
+                <Text style={[styles.documentTypeText, documentType === 'national_id' && styles.documentTypeTextActive]}>National ID</Text>
+              </Pressable>
+              <Pressable onPress={() => setDocumentType('passport')} style={[styles.documentType, documentType === 'passport' && styles.documentTypeActive]}>
+                <Text style={[styles.documentTypeText, documentType === 'passport' && styles.documentTypeTextActive]}>Passport</Text>
+              </Pressable>
+            </View>
+            <View style={styles.documentRow}>
+              <Pressable onPress={() => void chooseDocument('front')} style={styles.documentPick}>
+                {frontDocument ? <Image source={{ uri: frontDocument.uri }} style={styles.documentImage} /> : <Text style={styles.documentPickText}>+ Add front photo</Text>}
+              </Pressable>
+              <Pressable onPress={() => void chooseDocument('back')} style={styles.documentPick}>
+                {backDocument ? <Image source={{ uri: backDocument.uri }} style={styles.documentImage} /> : <Text style={styles.documentPickText}>+ Add back photo</Text>}
+              </Pressable>
+            </View>
+            <Pressable onPress={() => setIdentityConsent(value => !value)} style={styles.documentConsent}>
+              <View style={[styles.documentCheckbox, identityConsent && styles.documentCheckboxActive]}>{identityConsent ? <Text style={styles.documentCheck}>✓</Text> : null}</View>
+              <Text style={styles.documentConsentText}>I confirm these documents belong to me and agree to partner identity verification.</Text>
+            </Pressable>
+          </View>
         ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.success}>{success}</Text> : null}
@@ -120,6 +185,23 @@ const styles = StyleSheet.create({
   field: { marginBottom: 14 },
   label: { color: C.ink, fontWeight: '800', marginBottom: 7 },
   input: { height: 50, borderWidth: 1, borderColor: C.line, borderRadius: 14, backgroundColor: C.white, paddingHorizontal: 14, color: C.ink },
+  documentSection: { borderWidth: 1, borderColor: C.line, borderRadius: 15, backgroundColor: C.white, padding: 13, marginBottom: 14, gap: 10 },
+  documentTitle: { color: C.ink, fontSize: 15, fontWeight: '900' },
+  documentSubtitle: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  documentTypes: { flexDirection: 'row', gap: 8 },
+  documentType: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 10, alignItems: 'center' },
+  documentTypeActive: { borderColor: C.red, backgroundColor: C.red50 },
+  documentTypeText: { color: C.ink2, fontSize: 11, fontWeight: '800' },
+  documentTypeTextActive: { color: C.redInk },
+  documentRow: { flexDirection: 'row', gap: 9 },
+  documentPick: { flex: 1, height: 104, borderWidth: 1, borderStyle: 'dashed', borderColor: C.line, borderRadius: 11, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: C.bgSofter },
+  documentPickText: { color: C.red, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  documentImage: { width: '100%', height: '100%' },
+  documentConsent: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  documentCheckbox: { width: 20, height: 20, borderWidth: 1.5, borderColor: C.line, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  documentCheckboxActive: { backgroundColor: C.red, borderColor: C.red },
+  documentCheck: { color: C.white, fontWeight: '900', fontSize: 13 },
+  documentConsentText: { flex: 1, color: C.ink2, fontSize: 10, lineHeight: 15 },
   error: { color: C.danger, marginBottom: 12 },
   success: { color: C.green, marginBottom: 12, lineHeight: 20 },
   signIn: { marginTop: 18 },
