@@ -1,10 +1,43 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import { router } from 'expo-router';
+import { supabase } from '../lib/supabase';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../store/AppContext';
 import { C } from '../theme';
 
 export function AccountLanguageSettings() {
-  const { language, setLanguage } = useApp();
+  const { language, setLanguage, user, toast } = useApp();
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = () => {
+    if (!user?.id || deleting) return;
+    Alert.alert(
+      language === 'so' ? 'Tirtir akoonka?' : 'Delete your account?',
+      language === 'so'
+        ? 'Tani si joogto ah ayay u tirtiraysaa akoonkaaga Dhaqso iyo xogta caadiga ah. Diiwaannada aqoonsiga ganacsatada ama darawallada la ansixiyey waxaa laga yaabaa in loo hayo ujeeddooyin sharci iyo amni.'
+        : 'This permanently deletes your Dhaqso sign-in and ordinary account data. Approved merchant or dasher identity records may be retained for legal and security requirements. Active orders or deliveries must be resolved first.',
+      [
+        { text: language === 'so' ? 'Ka noqo' : 'Cancel', style: 'cancel' },
+        { text: language === 'so' ? 'Tirtir akoonka' : 'Delete account', style: 'destructive', onPress: () => { void deleteAccount(); } },
+      ],
+    );
+  };
+
+  const deleteAccount = async () => {
+    if (!user?.id || deleting) return;
+    setDeleting(true);
+    const { data, error } = await supabase.functions.invoke('admin-delete-user', {
+      body: { targetUserId: user.id, selfDelete: true },
+    });
+    setDeleting(false);
+    if (error || !data?.ok) {
+      toast(typeof data?.message === 'string' ? data.message : error?.message || 'Account deletion failed. Try again.', 'error');
+      return;
+    }
+    await supabase.auth.signOut();
+    router.replace('/(auth)/account' as any);
+  };
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{language === 'so' ? 'Luqadda app-ka' : 'App language'}</Text>
@@ -17,6 +50,11 @@ export function AccountLanguageSettings() {
           <Text style={[styles.optionText, language === 'en' && styles.selectedText]}>English</Text>
         </Pressable>
       </View>
+      {user ? (
+        <Pressable accessibilityRole="button" disabled={deleting} onPress={confirmDelete} style={styles.deleteButton}>
+          <Text style={styles.deleteText}>{deleting ? (language === 'so' ? 'Waa la tirtirayaa…' : 'Deleting…') : (language === 'so' ? 'Tirtir akoonka' : 'Delete account')}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -30,4 +68,6 @@ const styles = StyleSheet.create({
   selected: { borderColor: C.red, backgroundColor: C.red50 },
   optionText: { color: C.ink2, fontSize: 11, fontWeight: '800' },
   selectedText: { color: C.redInk },
+  deleteButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E7B7B2', marginTop: 4 },
+  deleteText: { color: '#B42318', fontSize: 11, fontWeight: '800' },
 });
