@@ -35,7 +35,11 @@ export default function MerchantApplicationsScreen() {
       setLoading(false);
       return;
     }
-    const rows = data || [];
+    const rows = (data || []).filter((row) => {
+      const documents = row.application_data?.identity_documents as { front_path?: unknown; back_path?: unknown } | undefined;
+      return typeof documents?.front_path === 'string' && !!documents.front_path
+        && typeof documents?.back_path === 'string' && !!documents.back_path;
+    });
     const ids = rows.map((row) => row.user_id);
     const { data: profiles, error: profileError } = ids.length
       ? await supabase.from('profiles').select('id,full_name,email,phone').in('id', ids)
