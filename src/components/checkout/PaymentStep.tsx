@@ -47,20 +47,19 @@ export function PaymentStep({
         Review &amp; pay
       </Text>
       <Text style={styles.sub}>
-        Check your order and total, then pay with mobile money. Choose a provider, enter the phone number linked to your
-        wallet and approve the prompt on your phone.
+        This is a Demo Kitchen test checkout. No mobile-money request is sent and no money is charged. Use the demo PIN below to create a test order for the dasher queue.
       </Text>
 
       <View style={styles.due}>
         <View style={styles.dueLeft}>
-          <Text style={styles.dueLabel}>Total due now</Text>
+          <Text style={styles.dueLabel}>Demo order total</Text>
           <Text style={styles.dueAmount} testID="co-due-amount">
             {money(totals.total)}
           </Text>
         </View>
         <View style={styles.dueNote}>
           <Icon name="lock" size={15} color="#8a4a3c" />
-          <Text style={styles.dueNoteText}>USD · secured by {prov.name}</Text>
+          <Text style={styles.dueNoteText}>USD · simulated checkout</Text>
         </View>
       </View>
 
@@ -189,9 +188,9 @@ export function PaymentStep({
 
       <View style={styles.how}>
         {[
-          ['Request', 'we trigger a ' + prov.name + ' payment prompt for your phone.'],
-          ['Approve', 'check the amount, then enter your 4-digit PIN on your phone.'],
-          ['Verified', 'the payment is confirmed and your order is placed instantly.'],
+          ['Simulate', 'no real ' + prov.name + ' payment request is sent.'],
+          ['Enter PIN', 'use the demo PIN on this screen; no wallet approval occurs.'],
+          ['Test order', 'a no-payment demo order is created and sent to the dasher queue.'],
         ].map(([lead, rest], i) => (
           <View key={lead} style={styles.howRow}>
             <View style={styles.howNum}>
@@ -208,7 +207,7 @@ export function PaymentStep({
         <Button testID="co-back" label="Back" variant="outline" icon="arrow-left" onPress={onBack} />
         <Button
           testID="co-next"
-          label={'Pay ' + money(totals.total) + ' with ' + prov.name}
+          label={'Complete demo order'}
           icon="lock"
           size="lg"
           onPress={onNext}
