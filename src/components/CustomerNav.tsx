@@ -66,7 +66,7 @@ export function CustomerNav() {
         </Pressable>
         
         <Pressable onPress={() => router.push('/(customer)/assistant' as any)} accessibilityRole="button" accessibilityLabel="Dhaqso AI" style={styles.item}>
-          <Icon name="sparkles" size={22} color={assistant ? C.red : C.muted} />
+          <Icon name="chat" size={22} color={assistant ? C.red : C.muted} />
           <Text style={[styles.label, assistant && styles.labelActive]}>AI</Text>
         </Pressable>
 
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -2 },
     elevation: 8,
   },
-  item: { minWidth: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   iconWrap: { width: 38, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   iconWrapActive: { backgroundColor: C.red },
   label: { fontSize: 10.5, fontWeight: '700', color: C.muted },
