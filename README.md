@@ -1,6 +1,6 @@
-# SomaliDash
+# Dhaqso
 
-SomaliDash is a native, multi-category marketplace and local delivery platform being built for Somalia. The product has separate customer, merchant, dasher, and admin experiences.
+Dhaqso is a native, multi-category marketplace and local delivery platform being built for Somalia. The product has separate customer, merchant, dasher, and admin experiences.
 
 **Project status: active development — not production-ready.** The current Supabase project is a test environment. Do not treat demo orders, sample catalogue data, or simulated payment screens as real transactions.
 
@@ -62,15 +62,31 @@ A native development build is required for MapLibre and native location function
 - Push notifications require valid Expo push configuration and device testing.
 - Merchant accounts must be approved and linked to a store before the merchant workspace can be exercised with a real merchant identity.
 
+## AI assistant
+
+Dhaqso AI is served by the Supabase `dhaqso-ai` Edge Function and the NVIDIA-hosted model. The mobile app never stores the NVIDIA credential. Customer, approved merchant, and approved dasher tasks are role-gated on the server. The chat supports English and Somali, keeps recent history locally on the device, and is designed for short, focused answers. Provider availability and response quality must be verified with authenticated iOS and Android device tests.
+
+## Privacy and account controls
+
+- Use only the account information needed to operate the marketplace and delivery workflows.
+- Never send passwords, one-time codes, identity documents, or payment credentials to the AI assistant.
+- Partner identity documents are stored in a private bucket and access is restricted to authorized administrator workflows.
+- Account deletion must be performed through the authenticated server-side account-management flow; approved partner identity records may be retained where required for audit, fraud prevention, or legal obligations. Publish a jurisdiction-reviewed privacy policy and retention schedule before public launch.
+
 ## Payments: not integrated
 
 **No live EVC Plus, Zaad, or Sahal payment verification is currently connected.** The mobile-money handset/PIN flow in the legacy UI is a simulator, not a provider transaction. It must never be used to claim that money was collected.
 
-The temporary SomaliDash Demo Kitchen flow creates a test order for delivery workflow testing and explicitly takes no payment. Live merchant stores remain in preview until a real provider integration can verify payment server-side. Merchant revenue and payout figures must not be represented as settled funds.
+The temporary Dhaqso Demo Kitchen flow creates a test order for delivery workflow testing and explicitly takes no payment. Live merchant stores remain in preview until a real provider integration can verify payment server-side. Merchant revenue and payout figures must not be represented as settled funds.
 
 Before enabling live payments, complete provider onboarding and obtain the supported API, webhook, reconciliation, refund, and settlement requirements. Keep payment records and merchant/dasher/platform ledger entries auditable.
 
 ## Production readiness checklist
+
+- Publish a clear privacy policy, terms of service, support contact, and account-deletion instructions before store submission.
+- Verify Google/Apple OAuth role selection, new-account application creation, existing-account role transitions, and rejected/pending/approved routing.
+- Verify English/Somali preferences persist and all primary account screens are localized.
+- Test AI latency, short answers, language selection, error states, and privacy filtering against the live NVIDIA endpoint.
 
 - Finish database-driven catalogue and checkout for all supported marketplace categories.
 - Complete and independently test real mobile-money payment verification and settlement.
