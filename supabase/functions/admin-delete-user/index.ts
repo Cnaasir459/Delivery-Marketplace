@@ -109,17 +109,10 @@ Deno.serve(async (request: Request) => {
 
   // Deactivate first: even if Auth cleanup encounters a platform error, the
   // application and database authorization checks will deny the account.
-  const { error: profileUpdateError } = await adminClient
-    .from('profiles')
-    .update({
-      is_active: false,
-      full_name: 'Deleted account',
-      email: null,
-      phone: null,
-      avatar_url: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', targetUserId);
+  const { error: profileUpdateError } = await adminClient.rpc('admin_deactivate_profile', {
+    target_user_id: targetUserId,
+    acting_admin_id: callerResult.user.id,
+  });
   if (profileUpdateError) {
     return respond(500, {
       ok: false,
