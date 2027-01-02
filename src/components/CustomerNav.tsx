@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, usePathname, useGlobalSearchParams } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../store/AppContext';
 import { C } from '../theme';
@@ -16,7 +16,6 @@ import { t } from '../lib/i18n';
 export function CustomerNav() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const params = useGlobalSearchParams<{ view?: string }>();
   const { openCart, language } = useApp();
   
   const home = pathname === '/(customer)' || pathname === '/(customer)/';
