@@ -130,7 +130,7 @@ jobs:
           set -euo pipefail
           APP_PATH="$(find build/DerivedData/Build/Products -type d -name '*.app' -path '*/Release-iphoneos/*' -print -quit)"
           if [ -z "$APP_PATH" ]; then
-            echo "The $SCHEME app scheme built, but no iOS .app bundle was found." >&2
+            echo "The selected app scheme built, but no iOS .app bundle was found." >&2
             echo "Available build products:" >&2
             find build/DerivedData/Build/Products -maxdepth 5 -print >&2 || true
             exit 1
@@ -164,14 +164,14 @@ jobs:
           ditto "$APP_PATH" "build/ipa/Payload/$(basename "$APP_PATH")"
           (cd build/ipa && /usr/bin/zip -qry Dhaqso-unsigned.ipa Payload)
 
-          test -s build/ipa/SomaliDash-unsigned.ipa
-          unzip -l build/ipa/SomaliDash-unsigned.ipa
-          ls -lh build/ipa/SomaliDash-unsigned.ipa
+          test -s build/ipa/Dhaqso-unsigned.ipa
+          unzip -l build/ipa/Dhaqso-unsigned.ipa
+          ls -lh build/ipa/Dhaqso-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: Dhaqso-iOS-unsigned-IPA
-          path: build/ipa/SomaliDash-unsigned.ipa
+          path: build/ipa/Dhaqso-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
