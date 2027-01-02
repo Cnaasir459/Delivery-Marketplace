@@ -55,6 +55,9 @@ export function getNetworkLoadingVisible() {
 const originalFetch = globalThis.fetch.bind(globalThis);
 
 export const networkLoadingFetch: typeof fetch = async (input, init) => {
+  const requestUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  // AI has its own inline typing indicator; never cover the chat with the global loader.
+  if (requestUrl.includes('/functions/v1/dhaqso-ai')) return originalFetch(input, init);
   beginRequest();
   try {
     return await originalFetch(input, init);
