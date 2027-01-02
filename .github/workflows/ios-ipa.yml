@@ -73,9 +73,11 @@ jobs:
           LIST_JSON="$(xcodebuild -list -json -workspace "$WORKSPACE")"
           echo "$LIST_JSON" | python3 -m json.tool
 
-          SCHEME="$(printf '%s' "$LIST_JSON" | python3 -c 'import json,sys; schemes=json.load(sys.stdin)["workspace"]["schemes"]; expected="SomaliDash"; print(expected if expected in schemes else "")')"
+          APP_NAME="$(node -p 'require("./app.json").expo.name')"
+          SCHEME="$(printf '%s' "$LIST_JSON" | APP_NAME="$APP_NAME" python3 -c 'import json,os,sys; schemes=json.load(sys.stdin)["workspace"]["schemes"]; expected=os.environ["APP_NAME"]; print(expected if expected in schemes else "")')"
           if [ -z "$SCHEME" ]; then
-            echo "Expected app scheme SomaliDash was not found in the generated workspace." >&2
+            echo "Expected app scheme matching app.json expo.name ($APP_NAME) was not found." >&2
+            echo "Available schemes: $(printf '%s' "$LIST_JSON" | python3 -c 'import json,sys; print(", ".join(json.load(sys.stdin)["workspace"]["schemes"]))')" >&2
             exit 1
           fi
 
@@ -128,7 +130,7 @@ jobs:
           set -euo pipefail
           APP_PATH="$(find build/DerivedData/Build/Products -type d -name '*.app' -path '*/Release-iphoneos/*' -print -quit)"
           if [ -z "$APP_PATH" ]; then
-            echo "The SomaliDash app scheme built, but no iOS .app bundle was found." >&2
+            echo "The $SCHEME app scheme built, but no iOS .app bundle was found." >&2
             echo "Available build products:" >&2
             find build/DerivedData/Build/Products -maxdepth 5 -print >&2 || true
             exit 1
@@ -160,7 +162,7 @@ jobs:
 
           mkdir -p build/ipa/Payload
           ditto "$APP_PATH" "build/ipa/Payload/$(basename "$APP_PATH")"
-          (cd build/ipa && /usr/bin/zip -qry SomaliDash-unsigned.ipa Payload)
+          (cd build/ipa && /usr/bin/zip -qry Dhaqso-unsigned.ipa Payload)
 
           test -s build/ipa/SomaliDash-unsigned.ipa
           unzip -l build/ipa/SomaliDash-unsigned.ipa
@@ -169,7 +171,7 @@ jobs:
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SomaliDash-iOS-unsigned-IPA
+          name: Dhaqso-iOS-unsigned-IPA
           path: build/ipa/SomaliDash-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
