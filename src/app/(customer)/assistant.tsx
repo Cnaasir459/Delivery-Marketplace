@@ -88,7 +88,7 @@ export default function AssistantScreen() {
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.header}>
-        <View style={styles.brandIcon}><Icon name="sparkles" size={22} color={C.white} /></View>
+        <View style={styles.brandIcon}><Icon name="chat" size={22} color={C.white} /></View>
         <View style={styles.headerCopy}>
           <Text style={styles.title}>Dhaqso AI</Text>
           <Text style={styles.sub}>{user.role === 'customer' ? 'Customer support' : user.role === 'merchant' ? 'Merchant assistant' : 'Dasher delivery help'}</Text>
@@ -140,7 +140,7 @@ export default function AssistantScreen() {
             accessibilityLabel="Message Dhaqso AI"
           />
           <Pressable onPress={() => void send()} disabled={!draft.trim() || loading} style={[styles.send, (!draft.trim() || loading) && styles.sendDisabled]} accessibilityRole="button" accessibilityLabel="Send message">
-            {loading ? <ActivityIndicator color={C.white} size="small" /> : <Icon name="send" size={19} color={C.white} />}
+            {loading ? <ActivityIndicator color={C.white} size="small" /> : <Icon name="arrow-right" size={19} color={C.white} />}
           </Pressable>
         </View>
         <Text style={styles.disclaimer}>AI can make mistakes. Do not share passwords, verification codes, payment details, or personal information.</Text>
