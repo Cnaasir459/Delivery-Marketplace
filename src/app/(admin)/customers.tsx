@@ -70,8 +70,8 @@ export default function AdminCustomers() {
   const requestDelete = (target: UserRow) => {
     if (target.role === 'admin' || target.id === adminUser?.id) return;
     Alert.alert(
-      'Delete account permanently?',
-      'This removes the sign-in account and its personal profile. Accounts linked to orders, stores, deliveries or payouts are protected and cannot be permanently deleted.',
+      'Remove this account?',
+      'This permanently removes sign-in access, anonymizes personal profile details and removes saved addresses and identity documents. Order, delivery, store and payout history stays intact for records.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -95,8 +95,10 @@ export default function AdminCustomers() {
                 throw new Error(message);
               }
               if (!data?.ok) throw new Error(data?.message || 'The account could not be deleted.');
-              setUsers((current) => current.filter((item) => item.id !== target.id));
-              toast('Account deleted successfully.');
+              setUsers((current) => current.map((item) => item.id === target.id
+                ? { ...item, is_active: false, full_name: 'Deleted account', email: null, phone: null }
+                : item));
+              toast('Account removed. Order history preserved.');
             } catch (deleteError) {
               Alert.alert('Deletion blocked', deleteError instanceof Error ? deleteError.message : 'The account could not be deleted.');
             } finally {
@@ -175,6 +177,7 @@ export default function AdminCustomers() {
           const name = item.full_name || 'Unnamed user';
           const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();
           const protectedAccount = item.role === 'admin' || item.id === adminUser?.id;
+          const removed = !item.is_active;
           const deleting = deletingId === item.id;
           return (
             <View key={item.id} style={styles.userCard}>
@@ -193,18 +196,18 @@ export default function AdminCustomers() {
               <View style={styles.userFooter}>
                 <Text style={styles.userId} numberOfLines={1}>ID · {item.id.slice(0, 8)}</Text>
                 <Pressable
-                  disabled={protectedAccount || deleting}
+                  disabled={protectedAccount || removed || deleting}
                   onPress={() => requestDelete(item)}
-                  style={[styles.deleteButton, (protectedAccount || deleting) && styles.deleteDisabled]}
+                  style={[styles.deleteButton, (protectedAccount || removed || deleting) && styles.deleteDisabled]}
                 >
-                  {deleting ? <ActivityIndicator size="small" color="#B42318" /> : <Icon name="trash" size={15} color={protectedAccount ? '#AAB1BA' : '#B42318'} />}
-                  <Text style={[styles.deleteText, protectedAccount && styles.deleteTextDisabled]}>{protectedAccount ? 'Protected' : 'Delete'}</Text>
+                  {deleting ? <ActivityIndicator size="small" color="#B42318" /> : <Icon name="trash" size={15} color={protectedAccount || removed ? '#AAB1BA' : '#B42318'} />}
+                  <Text style={[styles.deleteText, (protectedAccount || removed) && styles.deleteTextDisabled]}>{protectedAccount ? 'Protected' : removed ? 'Removed' : 'Remove'}</Text>
                 </Pressable>
               </View>
             </View>
           );
         })}
-        <Text style={styles.footer}>Permanent deletion is blocked when an account has linked business or payment history. Use account suspension for those records.</Text>
+        <Text style={styles.footer}>Removed accounts cannot sign in again. Historical orders, deliveries, stores and payout records remain linked for audit and operational records.</Text>
       </ScrollView>
     </View>
   );
