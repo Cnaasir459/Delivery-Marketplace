@@ -75,7 +75,7 @@ export default function AdminCustomers() {
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete account',
+          text: 'Remove account',
           style: 'destructive',
           onPress: async () => {
             setDeletingId(target.id);
