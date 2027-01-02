@@ -41,6 +41,7 @@ import {
 import { maskPhone, phoneForProvider } from '../lib/phone';
 import { useApp } from '../store/AppContext';
 import { supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { C } from '../theme';
 
 type DetailKey = keyof CheckoutDetails;
@@ -154,9 +155,39 @@ export default function CheckoutScreen() {
     const session = co.payment.session;
     if (placedRef.current === session) return;
     placedRef.current = session;
-    const t = setTimeout(() => {
+    const t = setTimeout(async () => {
       const cur = coRef.current;
       if (!cur || cur.payment.session !== session || cur.payment.phase !== 'verified') return;
+
+      if (isDemoStore) {
+        setPlacingDemo(true);
+        const { data, error } = await supabase.rpc('create_demo_order', {
+          p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
+          p_delivery_address: [cur.details.address, cur.details.apt].filter(Boolean).join(', '),
+          p_delivery_city: cur.details.city || location.city,
+          p_delivery_town: location.town || null,
+          p_delivery_region: cur.details.state || location.state || null,
+          p_delivery_latitude: deliveryPin?.latitude ?? null,
+          p_delivery_longitude: deliveryPin?.longitude ?? null,
+          p_customer_note: cur.details.instructions || null,
+        });
+        setPlacingDemo(false);
+
+        if (error || !data?.order_id) {
+          placedRef.current = null;
+          toast(error?.message || 'Could not send the demo order to the dasher queue.', 'error');
+          setCo((previous) => previous ? { ...previous, payment: resetToIdle(previous.payment) } : previous);
+          return;
+        }
+
+        clearCart();
+        doneRef.current = true;
+        setCo(null);
+        toast('Demo order sent to the dasher test queue. No payment was processed.');
+        router.replace({ pathname: '/(customer)/order/[id]' as any, params: { id: String(data.order_id) } });
+        return;
+      }
+
       const order = placeOrderRef.current(cur.details, cur.payment);
       if (!order) return;
       doneRef.current = true;
@@ -164,7 +195,7 @@ export default function CheckoutScreen() {
       router.replace('/confirmation');
     }, 900);
     return () => clearTimeout(t);
-  }, [co]);
+  }, [co, isDemoStore, cart.items, location.city, location.town, location.state, deliveryPin, toast, clearCart]);
 
   const step = co ? co.step : 1;
   const busy = placingDemo || (step === 3 && !!co && (co.payment.phase === 'verifying' || co.payment.phase === 'verified'));
