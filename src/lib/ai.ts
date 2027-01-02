@@ -26,7 +26,17 @@ export async function askDhaqsoAI(
     body: { task, prompt: cleanPrompt },
   });
 
-  if (error) throw new Error(error.message || 'Dhaqso AI request failed.');
+  if (error) {
+    let message = error.message || 'Dhaqso AI request failed.';
+    const context = (error as { context?: unknown }).context;
+    if (context && typeof context === 'object' && 'json' in context && typeof (context as { json?: unknown }).json === 'function') {
+      try {
+        const payload = await (context as Response).json();
+        if (typeof payload?.error === 'string') message = payload.error;
+      } catch { /* Keep the original Supabase error message. */ }
+    }
+    throw new Error(message);
+  }
   if (!data?.ok || typeof data.reply !== 'string') {
     throw new Error(typeof data?.error === 'string' ? data.error : 'Dhaqso AI returned an invalid response.');
   }
