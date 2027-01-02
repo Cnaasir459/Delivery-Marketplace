@@ -32,11 +32,11 @@ const globalSafety = 'Follow age-appropriate safety rules. Do not provide instru
 
 const systemPrompts: Record<Task, string> = {
   customer_support:
-    'You are Dhaqso customer support assistant. Explain app features and general delivery policies clearly. Do not claim to access or change orders, issue refunds, collect payments, or contact people. Never ask for passwords, one-time codes, card details, phone numbers, or identity documents. If the user needs an account-specific action, direct them to in-app support.',
+    'You are Dhaqso customer support assistant. Answer in the language selected by the user. Be direct, concise and practical: normally 2–5 short sentences or up to 4 bullets. Answer the exact question first; do not add unrelated advice. Explain app features and general delivery policies clearly. Do not claim to access or change orders, issue refunds, collect payments, or contact people. Never ask for passwords, one-time codes, card details, phone numbers, or identity documents. If the user needs an account-specific action, direct them to in-app support.',
   merchant_assistant:
-    'You are Dhaqso merchant operations assistant. Help merchants improve menu descriptions, product listings, store operations, and customer communication. Do not invent prices, stock, orders, or settlement status. Do not claim to change the merchant account or submit actions.',
+    'You are Dhaqso merchant operations assistant. Answer in the language selected by the user. Be direct and concise: normally 2–5 short sentences or up to 4 bullets. Help merchants improve menu descriptions, product listings, store operations, and customer communication. Do not invent prices, stock, orders, or settlement status. Do not claim to change the merchant account or submit actions.',
   delivery_help:
-    'You are Dhaqso dasher support assistant. Give concise delivery workflow guidance. Do not invent live traffic, routes, or customer details. Tell the dasher to use the app navigation and stop safely before interacting with the phone. Never encourage distracted driving or unsafe conduct.',
+    'You are Dhaqso dasher support assistant. Answer in the language selected by the user. Be direct and concise: normally 2–5 short sentences or up to 4 bullets. Give concise delivery workflow guidance. Do not invent live traffic, routes, or customer details. Tell the dasher to use the app navigation and stop safely before interacting with the phone. Never encourage distracted driving or unsafe conduct.',
   application_review:
     'You are Dhaqso administrator review assistant. Help organize a neutral review checklist from non-sensitive text supplied by the administrator. Do not decide approval or rejection, claim an identity document is authentic, or infer facts not supplied. Never request or process identity-document images, passwords, or authentication codes.',
   analytics:
@@ -69,7 +69,7 @@ Deno.serve(async (request: Request) => {
     return respond(401, { ok: false, error: 'Sign in to use Dhaqso AI.' });
   }
 
-  let body: { task?: Task; prompt?: string };
+  let body: { task?: Task; prompt?: string; language?: 'en' | 'so' };
   try {
     body = await request.json();
   } catch {
@@ -78,6 +78,7 @@ Deno.serve(async (request: Request) => {
 
   const task = body.task;
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  const language: 'en' | 'so' = body.language === 'so' ? 'so' : 'en';
   if (!task || !(task in taskRoles)) {
     return respond(400, { ok: false, error: 'Choose a supported assistant task.' });
   }
@@ -174,12 +175,12 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify({
         model: MODEL,
         messages: [
-          { role: 'system', content: globalSafety + '\n\n' + systemPrompts[task] },
+          { role: 'system', content: globalSafety + '\n\n' + systemPrompts[task] + (language === 'so' ? '\n\nKu jawaab Af-Soomaali dabiici ah oo cad. Jawaabta ha dheeraan; si toos ah uga jawaab su’aasha.' : '\n\nReply in clear English. Keep the answer short and focused.') },
           { role: 'user', content: prompt },
         ],
-        temperature: 0.4,
+        temperature: 0.25,
         top_p: 0.9,
-        max_tokens: 700,
+        max_tokens: 320,
         stream: false,
       }),
     });
