@@ -127,9 +127,9 @@ export default function MerchantSettings() {
           <Pressable disabled={!selectedPin || saving} onPress={() => void savePin()} style={[styles.saveButton, (!selectedPin || saving) && styles.disabled]}>
             <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save shop location'}</Text>
           </Pressable>
-            <AccountLanguageSettings />
-        </>
+          </>
       ) : null}
+      <AccountLanguageSettings />
     </View>
   );
 }
