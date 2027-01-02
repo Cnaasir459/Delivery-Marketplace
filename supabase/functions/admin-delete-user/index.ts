@@ -120,7 +120,13 @@ Deno.serve(async (request: Request) => {
       updated_at: new Date().toISOString(),
     })
     .eq('id', targetUserId);
-  if (profileUpdateError) return respond(500, { ok: false, message: 'Could not deactivate the account profile.' });
+  if (profileUpdateError) {
+    return respond(500, {
+      ok: false,
+      message: 'Could not deactivate the account profile: ' + profileUpdateError.message,
+      code: profileUpdateError.code || null,
+    });
+  }
 
   const cleanup = await Promise.all([
     adminClient.from('account_statuses').upsert({
