@@ -18,6 +18,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
   const [documentType, setDocumentType] = useState<DocumentType>('national_id');
   const [frontUri, setFrontUri] = useState<string | null>(null);
   const [backUri, setBackUri] = useState<string | null>(null);
+  const [frontMime, setFrontMime] = useState<string | null>(null);
+  const [backMime, setBackMime] = useState<string | null>(null);
   const [paths, setPaths] = useState<DocumentPaths>({ type: 'national_id' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -51,12 +53,17 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.82 })
       : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.82 });
     if (result.canceled || !result.assets[0]?.uri) return;
-    if (side === 'front') setFrontUri(result.assets[0].uri);
-    else setBackUri(result.assets[0].uri);
+    if (side === 'front') {
+      setFrontUri(result.assets[0].uri);
+      setFrontMime(result.assets[0].mimeType || null);
+    } else {
+      setBackUri(result.assets[0].uri);
+      setBackMime(result.assets[0].mimeType || null);
+    }
   };
 
-  const upload = async (uri: string, side: Side): Promise<string> =>
-    uploadPartnerIdentityImage(userId, role, side, uri);
+  const upload = async (uri: string, side: Side, mimeType?: string | null): Promise<string> =>
+    uploadPartnerIdentityImage(userId, role, side, uri, mimeType);
 
   const save = async () => {
     if (!consent) {
@@ -79,8 +86,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
     try {
       const next: DocumentPaths = {
         type: documentType,
-        front_path: frontUri ? await upload(frontUri, 'front') : frontPath ?? undefined,
-        back_path: backUri ? await upload(backUri, 'back') : backPath ?? undefined,
+        front_path: frontUri ? await upload(frontUri, 'front', frontMime) : frontPath ?? undefined,
+        back_path: backUri ? await upload(backUri, 'back', backMime) : backPath ?? undefined,
       };
       const { data, error: readError } = await supabase.from(table).select('application_data').eq('user_id', userId).maybeSingle();
       if (readError) throw readError;
@@ -99,6 +106,8 @@ export function IdentityDocumentUpload({ userId, role }: Props) {
       setPaths(next);
       setFrontUri(null);
       setBackUri(null);
+      setFrontMime(null);
+      setBackMime(null);
       setMessage('Identity documents submitted securely. Your application is ready for admin review.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not upload identity documents.');
