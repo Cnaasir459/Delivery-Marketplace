@@ -62,7 +62,7 @@ export default function AssistantScreen() {
     setMessages((current) => [...current, userMessage]);
     setLoading(true);
     try {
-      const result = await askDhaqsoAI(task, contextualPrompt);
+      const result = await askDhaqsoAI(task, contextualPrompt, language);
       setMessages((current) => [...current, {
         id: String(Date.now()) + '-a', role: 'assistant', content: result.reply, createdAt: Date.now(),
       }]);
@@ -91,10 +91,10 @@ export default function AssistantScreen() {
         <View style={styles.brandIcon}><Icon name="chat" size={22} color={C.white} /></View>
         <View style={styles.headerCopy}>
           <Text style={styles.title}>Dhaqso AI</Text>
-          <Text style={styles.sub}>{user.role === 'customer' ? 'Customer support' : user.role === 'merchant' ? 'Merchant assistant' : 'Dasher delivery help'}</Text>
+          <Text style={styles.sub}>{language === 'so' ? (user.role === 'customer' ? 'Caawinta macaamiisha' : user.role === 'merchant' ? 'Caawinta ganacsatada' : 'Caawinta darawallada') : (user.role === 'customer' ? 'Customer support' : user.role === 'merchant' ? 'Merchant assistant' : 'Dasher delivery help')}</Text>
         </View>
         <Pressable onPress={() => void clearHistory()} disabled={loading || messages.length === 0} style={styles.clear}>
-          <Text style={styles.clearText}>Clear</Text>
+          <Text style={styles.clearText}>{language === 'so' ? 'Nadiifi' : 'Clear'}</Text>
         </Pressable>
       </View>
 
@@ -109,10 +109,10 @@ export default function AssistantScreen() {
             <Text style={styles.welcomeTitle}>{language === 'so' ? 'Sidee kuu caawin karaa?' : 'How can I help?'}</Text>
             <Text style={styles.welcomeText}>
               {user.role === 'customer'
-                ? 'Ask about using Dhaqso, delivery steps, or general support.'
+                ? (language === 'so' ? 'Weydii isticmaalka Dhaqso, dalabka, gaarsiinta ama caawinta guud.' : 'Ask about using Dhaqso, delivery steps, or general support.')
                 : user.role === 'merchant'
-                  ? 'Get help with product listings, menu descriptions, and store operations.'
-                  : 'Get help with delivery workflows and app features. Stop safely before using your phone.'}
+                  ? (language === 'so' ? 'Hel caawimo ku saabsan badeecooyinka, qiimaha iyo maamulka dukaanka.' : 'Get help with product listings, menu descriptions, and store operations.')
+                  : (language === 'so' ? 'Hel caawimo ku saabsan habka gaarsiinta iyo isticmaalka app-ka. Meel ammaan ah istaag ka hor intaadan telefoonka isticmaalin.' : 'Get help with delivery workflows and app features. Stop safely before using your phone.')}
             </Text>
           </View>
         }
@@ -122,7 +122,7 @@ export default function AssistantScreen() {
             <Text style={[styles.messageText, item.role === 'user' && styles.userText]}>{item.content}</Text>
           </View>
         )}
-        ListFooterComponent={loading ? <View style={styles.typing}><ActivityIndicator size="small" color={C.red} /><Text style={styles.typingText}>Dhaqso AI is thinking…</Text></View> : undefined}
+        ListFooterComponent={loading ? <View style={styles.typing}><ActivityIndicator size="small" color={C.red} /><Text style={styles.typingText}>{language === 'so' ? 'Dhaqso AI ayaa ka jawaabaya…' : 'Dhaqso AI is thinking…'}</Text></View> : undefined}
       />
 
       {error ? <View style={styles.error}><Text style={styles.errorText}>{error}</Text></View> : null}
@@ -131,7 +131,7 @@ export default function AssistantScreen() {
           <TextInput
             value={draft}
             onChangeText={setDraft}
-            placeholder="Message Dhaqso AI…"
+            placeholder={language === 'so' ? 'Fariin u dir Dhaqso AI…' : 'Message Dhaqso AI…'}
             placeholderTextColor={C.muted2}
             multiline
             maxLength={4000}
@@ -143,7 +143,7 @@ export default function AssistantScreen() {
             {loading ? <ActivityIndicator color={C.white} size="small" /> : <Icon name="arrow-right" size={19} color={C.white} />}
           </Pressable>
         </View>
-        <Text style={styles.disclaimer}>AI can make mistakes. Do not share passwords, verification codes, payment details, or personal information.</Text>
+        <Text style={styles.disclaimer}>{language === 'so' ? 'AI-gu wuu khaldami karaa. Ha wadaagin furaha sirta, koodhadhka xaqiijinta ama xogta lacag-bixinta.' : 'AI can make mistakes. Do not share passwords, verification codes, payment details, or personal information.'}</Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
