@@ -253,14 +253,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .maybeSingle();
         const role = profile?.role || null;
         const [{ data: merchantApplication }, { data: dasherApplication }] = await Promise.all([
-          supabase.from('merchant_applications').select('application_status').eq('user_id', sessionUser.id).maybeSingle(),
-          supabase.from('dasher_applications').select('application_status').eq('user_id', sessionUser.id).maybeSingle(),
+          supabase.from('merchant_applications').select('application_status,application_data').eq('user_id', sessionUser.id).maybeSingle(),
+          supabase.from('dasher_applications').select('application_status,application_data').eq('user_id', sessionUser.id).maybeSingle(),
         ]);
         const application = role === 'merchant'
           ? merchantApplication
           : role === 'dasher'
             ? dasherApplication
             : merchantApplication || dasherApplication;
+        const applicationData = (application?.application_data || {}) as Record<string, unknown>;
+        const identityDocuments = applicationData.identity_documents as { front_path?: unknown; back_path?: unknown } | undefined;
+        const hasIdentityDocuments = typeof identityDocuments?.front_path === 'string' && !!identityDocuments.front_path
+          && typeof identityDocuments?.back_path === 'string' && !!identityDocuments.back_path;
+        const applicationStatus = hasIdentityDocuments ? application?.application_status || null : null;
         const effectiveRole = resolveTrustedRole(role);
         if (!effectiveRole) {
           setUser(null);
@@ -275,7 +280,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           phoneVerified: !!sessionUser.phone_confirmed_at,
           role: effectiveRole,
           accountStatus: accountState?.status || 'active',
-          applicationStatus: application?.application_status || null,
+          applicationStatus,
         });
       } finally {
         if (alive) setAuthReady(true);
