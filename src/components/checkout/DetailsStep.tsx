@@ -113,7 +113,7 @@ export function DetailsStep({ details, errors, pickup, restaurant, onChange, onD
       </Text>
 
       <View style={styles.demoFill}>
-        <Text style={styles.demoText}>In a hurry? Fill this step with sample data. Nothing is charged or sent.</Text>
+        <Text style={styles.demoText}>In a hurry? Fill this step with sample data. Demo Kitchen sends a test order to the dasher queue; no money is charged.</Text>
         <Pressable onPress={onAutofill} accessibilityRole="button" testID="co-autofill-1" hitSlop={6}>
           <Text style={styles.link}>Autofill demo details</Text>
         </Pressable>
