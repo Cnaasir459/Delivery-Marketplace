@@ -129,7 +129,7 @@ export default function CustomerHomeScreen() {
 
       <View style={styles.hero}>
         <View style={styles.heroCopy}>
-          <Text style={styles.heroKicker}>SOMALIDASH MARKETPLACE</Text>
+          <Text style={styles.heroKicker}>DHAQSO MARKETPLACE</Text>
           <Text style={styles.heroTitle}>{language === 'so' ? 'Wax kasta oo kuu dhow.' : 'Your city. One marketplace.'}</Text>
           <Text style={styles.heroSub}>
             {language === 'so' ? 'Ka baadh dukaamada iyo ganacsiyada magaaladaada.' : 'Discover local shops, products and services in one place.'}
@@ -235,7 +235,7 @@ export default function CustomerHomeScreen() {
 
       <View style={styles.trustRow}>
         <Icon name="check-circle" size={16} color={C.green} />
-        <Text style={styles.trustText}>{language === 'so' ? 'Dukaamada iyo alaabtu waxay ka yimaadaan xogta tooska ah ee SomaliDash.' : 'Store listings and product availability come directly from SomaliDash merchant data.'}</Text>
+        <Text style={styles.trustText}>{language === 'so' ? 'Dukaamada iyo alaabtu waxay ka yimaadaan xogta tooska ah ee SomaliDash.' : 'Store listings and product availability come directly from Dhaqso merchant data.'}</Text>
       </View>
     </ScrollView>
   );

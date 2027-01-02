@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "SomaliDash",
-    "slug": "somalidash",
+    "name": "Dhaqso",
+    "slug": "dhaqso",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/dhaqso-icon.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -12,16 +12,15 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FF3008",
+        "foregroundImage": "./assets/images/dhaqso-foreground.png",
+        "monochromeImage": "./assets/images/dhaqso-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/dhaqso-icon.png"
     },
     "plugins": [
       "@maplibre/maplibre-react-native",
@@ -36,8 +35,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow SomaliDash to use your location for delivery-area selection and live tracking while an active delivery is in progress.",
-          "locationAlwaysAndWhenInUsePermission": "Allow SomaliDash to share your live location with the customer only while you have an active delivery, including when the app is in the background.",
+          "locationWhenInUsePermission": "Allow Dhaqso to use your location for delivery-area selection and live tracking while an active delivery is in progress.",
+          "locationAlwaysAndWhenInUsePermission": "Allow Dhaqso to share your live location with the customer only while you have an active delivery, including when the app is in the background.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -47,7 +46,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#191919",
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/dhaqso-splash.png",
           "imageWidth": 96
         }
       ]

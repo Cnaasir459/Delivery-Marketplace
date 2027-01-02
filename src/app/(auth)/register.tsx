@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '../../theme';
 import { Icon } from '../../components/Icon';
+import { Brand } from '../../components/Brand';
 
 const options = [
   { role: 'customer', title: 'Customer', description: 'Browse, order and track deliveries.', icon: 'bag' as const },
@@ -16,8 +17,9 @@ export default function AccountTypeScreen() {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+        <View style={styles.brand}><Brand size="md" /></View>
         <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>Choose how you want to use SomaliDash.</Text>
+        <Text style={styles.subtitle}>Choose how you want to use Dhaqso.</Text>
         {options.map((option) => (
           <Pressable
             key={option.role}
@@ -44,6 +46,7 @@ export default function AccountTypeScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bgSofter },
   content: { padding: 20, paddingTop: 28 },
+  brand: { marginBottom: 22 },
   title: { fontSize: 28, fontWeight: '900', color: C.ink },
   subtitle: { color: C.muted, fontSize: 15, lineHeight: 21, marginTop: 8, marginBottom: 24 },
   option: {

@@ -1,5 +1,5 @@
 /**
- * SomaliDash authentication entry.
+ * Dhaqso authentication entry.
  * Email/password remains available; Apple and Google use Supabase PKCE OAuth
  * and return through the mobile://auth/callback deep link.
  */
@@ -20,7 +20,7 @@ import { router } from 'expo-router';
 import * as ExpoLinking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/Button';
-import { Icon } from '../../components/Icon';
+import { BrandMark } from '../../components/Brand';
 import { useApp } from '../../store/AppContext';
 import { supabase } from '../../lib/supabase';
 import { roleDestination } from '../../lib/role-routing';
@@ -128,10 +128,8 @@ export default function AccountScreen() {
       >
         <Animated.View style={[styles.card, animatedStyle]}>
           <View style={styles.hero}>
-            <View style={styles.mark}>
-              <Icon name="user" size={30} color={C.white} />
-            </View>
-            <Text style={styles.brand}>SOMALIDASH</Text>
+            <BrandMark size={62} />
+            <Text style={styles.brand}>DHAQSO</Text>
             <Text style={styles.title}>{t(language, 'signIn')}</Text>
             <Text style={styles.sub}>Sign in or create your account securely.</Text>
           </View>
@@ -242,9 +240,9 @@ export default function AccountScreen() {
             }}
             style={styles.switch}
           >
-            <Text style={styles.switchText}>New to SomaliDash? <Text style={styles.switchStrong}>Create an account</Text></Text>
+            <Text style={styles.switchText}>New to Dhaqso? <Text style={styles.switchStrong}>Create an account</Text></Text>
           </Pressable>
-          <Text style={styles.legal}>By continuing, you agree to SomaliDash account and verification requirements.</Text>
+          <Text style={styles.legal}>By continuing, you agree to Dhaqso account and verification requirements.</Text>
         </Animated.View>
       </ScrollView>
     </View>
@@ -271,7 +269,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   hero: { alignItems: 'center', marginBottom: 25 },
-  mark: { width: 62, height: 62, borderRadius: 20, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center', marginBottom: 13 },
   brand: { color: C.red, fontSize: 9, fontWeight: '900', letterSpacing: 2.2, marginBottom: 7 },
   title: { fontSize: 27, fontWeight: '900', color: C.ink, textAlign: 'center' },
   sub: { fontSize: 13, color: C.muted, marginTop: 7, textAlign: 'center' },
