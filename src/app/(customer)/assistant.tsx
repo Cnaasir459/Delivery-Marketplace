@@ -116,13 +116,13 @@ export default function AssistantScreen() {
             </Text>
           </View>
         }
-        ListEmptyComponent={historyLoading ? <ActivityIndicator color={C.red} /> : null}
+        ListEmptyComponent={historyLoading ? <ActivityIndicator color={C.red} /> : undefined}
         renderItem={({ item }) => (
           <View style={[styles.message, item.role === 'user' ? styles.userMessage : styles.aiMessage]}>
             <Text style={[styles.messageText, item.role === 'user' && styles.userText]}>{item.content}</Text>
           </View>
         )}
-        ListFooterComponent={loading ? <View style={styles.typing}><ActivityIndicator size="small" color={C.red} /><Text style={styles.typingText}>Dhaqso AI is thinking…</Text></View> : null}
+        ListFooterComponent={loading ? <View style={styles.typing}><ActivityIndicator size="small" color={C.red} /><Text style={styles.typingText}>Dhaqso AI is thinking…</Text></View> : undefined}
       />
 
       {error ? <View style={styles.error}><Text style={styles.errorText}>{error}</Text></View> : null}
