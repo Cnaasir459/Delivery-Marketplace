@@ -16,6 +16,9 @@ function startOfLocalDay() {
 
 export default function MerchantDashboard() {
   const { user } = useApp();
+  const [needsStoreSetup, setNeedsStoreSetup] = useState(false);
+  const [setupCity, setSetupCity] = useState('Mogadishu');
+  const [creatingStore, setCreatingStore] = useState(false);
   const [store, setStore] = useState<StoreRow | null>(null);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [menuCount, setMenuCount] = useState(0);
@@ -36,11 +39,34 @@ export default function MerchantDashboard() {
       setStore(null);
       setOrders([]);
       setMenuCount(0);
-      setError(shopError?.message || 'Your approved merchant account does not have a store linked yet. Contact SomaliDash support to finish store setup.');
+      if (shopError) {
+        setNeedsStoreSetup(false);
+        setError(shopError.message);
+      } else {
+        const { data: application, error: applicationError } = await supabase
+          .from('merchant_applications')
+          .select('application_status,application_data')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (applicationError) {
+          setNeedsStoreSetup(false);
+          setError(applicationError.message);
+        } else if (application?.application_status === 'approved') {
+          const applicationData = (application.application_data || {}) as Record<string, unknown>;
+          const savedCity = String(applicationData.business_city || applicationData.city || '');
+          setSetupCity(['Mogadishu', 'Afgoye', 'Wanlaweyn'].find((city) => city.toLowerCase() === savedCity.toLowerCase()) || 'Mogadishu');
+          setNeedsStoreSetup(true);
+          setError('');
+        } else {
+          setNeedsStoreSetup(false);
+          setError('No approved merchant application was found for this signed-in account in the connected SomaliDash project.');
+        }
+      }
       setLoading(false);
       setRefreshing(false);
       return;
     }
+    setNeedsStoreSetup(false);
     setStore(shop as StoreRow);
     const [orderResult, menuResult] = await Promise.all([
       supabase.from('orders')
@@ -58,6 +84,21 @@ export default function MerchantDashboard() {
     setLoading(false);
     setRefreshing(false);
   }, [user?.id]);
+
+  const createStore = async () => {
+    if (creatingStore) return;
+    setCreatingStore(true);
+    const { error: createError } = await supabase.rpc('create_merchant_store', {
+      p_business_city: setupCity,
+    });
+    setCreatingStore(false);
+    if (createError) {
+      setError(createError.message || 'Could not finish store setup.');
+      return;
+    }
+    setNeedsStoreSetup(false);
+    await load(true);
+  };
 
   useEffect(() => { void load(); }, [load]);
 
@@ -87,9 +128,24 @@ export default function MerchantDashboard() {
           <View style={styles.state}><ActivityIndicator color={C.red} /><Text style={styles.stateText}>Loading your business data…</Text></View>
         ) : error ? (
           <View style={styles.notice}>
-            <Text style={styles.noticeTitle}>Store setup needed</Text>
+            <Text style={styles.noticeTitle}>Merchant account needs attention</Text>
             <Text style={styles.noticeText}>{error}</Text>
             <Pressable onPress={() => void load(true)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Try again</Text></Pressable>
+          </View>
+        ) : needsStoreSetup ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeTitle}>Finish setting up your store</Text>
+            <Text style={styles.noticeText}>Your merchant application is approved. Choose the city where your business operates. SomaliDash will create the store under this merchant account; you can set the exact pickup pin in Store Settings afterward.</Text>
+            <View style={styles.cityChoices}>
+              {['Mogadishu', 'Afgoye', 'Wanlaweyn'].map((city) => (
+                <Pressable key={city} onPress={() => setSetupCity(city)} style={[styles.cityChoice, setupCity === city && styles.cityChoiceActive]}>
+                  <Text style={[styles.cityChoiceText, setupCity === city && styles.cityChoiceTextActive]}>{city}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable disabled={creatingStore} onPress={() => void createStore()} style={[styles.secondaryButton, creatingStore && { opacity: 0.6 }]}>
+              <Text style={styles.secondaryText}>{creatingStore ? 'Creating store…' : 'Create my store'}</Text>
+            </Pressable>
           </View>
         ) : store ? (
           <>
@@ -172,6 +228,12 @@ const styles = StyleSheet.create({
   notice: { backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 18, gap: 9 },
   noticeTitle: { color: C.ink, fontSize: 17, fontWeight: '900' },
   noticeText: { color: C.muted, fontSize: 12, lineHeight: 18 },
+  cityChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  cityChoice: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  cityChoiceActive: { borderColor: C.red, backgroundColor: C.red50 },
+  cityChoiceText: { color: C.ink2, fontSize: 11, fontWeight: '800' },
+  cityChoiceTextActive: { color: C.redInk },
+
   secondaryButton: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 10, backgroundColor: C.bgSoft, borderRadius: 11, marginTop: 4 },
   secondaryText: { color: C.ink, fontWeight: '800', fontSize: 12 },
   statusCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 },
