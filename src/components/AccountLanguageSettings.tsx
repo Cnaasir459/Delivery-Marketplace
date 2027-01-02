@@ -50,7 +50,12 @@ export function AccountLanguageSettings() {
           <Text style={[styles.optionText, language === 'en' && styles.selectedText]}>English</Text>
         </Pressable>
       </View>
-      {user ? (
+      {user && user.role !== 'admin' ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push((user.role === 'merchant' ? '/(merchant)/assistant' : user.role === 'dasher' ? '/(dasher)/assistant' : '/(customer)/assistant') as any)} style={styles.aiButton}>
+          <Text style={styles.aiText}>{language === 'so' ? 'Fur Dhaqso AI' : 'Open Dhaqso AI'}</Text>
+        </Pressable>
+      ) : null}
+      {user && user.role !== 'admin' ? (
         <Pressable accessibilityRole="button" disabled={deleting} onPress={confirmDelete} style={styles.deleteButton}>
           <Text style={styles.deleteText}>{deleting ? (language === 'so' ? 'Waa la tirtirayaa…' : 'Deleting…') : (language === 'so' ? 'Tirtir akoonka' : 'Delete account')}</Text>
         </Pressable>
@@ -68,6 +73,8 @@ const styles = StyleSheet.create({
   selected: { borderColor: C.red, backgroundColor: C.red50 },
   optionText: { color: C.ink2, fontSize: 11, fontWeight: '800' },
   selectedText: { color: C.redInk },
+  aiButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: C.red50, marginTop: 4 },
+  aiText: { color: C.redInk, fontSize: 11, fontWeight: '800' },
   deleteButton: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E7B7B2', marginTop: 4 },
   deleteText: { color: '#B42318', fontSize: 11, fontWeight: '800' },
 });
