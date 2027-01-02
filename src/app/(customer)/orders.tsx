@@ -13,6 +13,7 @@ type OrderRow = {
   status: string;
   created_at: string;
   total: number;
+  is_test_order: boolean;
   stores?: { name?: string } | null;
   deliveries?: Array<{ status: string }> | { status: string } | null;
 };
@@ -50,7 +51,7 @@ export default function CustomerOrdersScreen() {
     if (!user?.id) { setOrders([]); setLoading(false); return; }
     const { data, error: queryError } = await supabase
       .from('orders')
-      .select('id,order_number,status,created_at,total,stores(name),deliveries(status)')
+      .select('id,order_number,status,created_at,total,is_test_order,stores(name),deliveries(status)')
       .eq('customer_id', user.id)
       .order('created_at', { ascending: false })
       .limit(50);
@@ -83,6 +84,7 @@ export default function CustomerOrdersScreen() {
           <Text style={styles.orderNumber}>Order {order.order_number}</Text>
           <Text style={styles.storeName}>{order.stores?.name || 'SomaliDash order'}</Text>
           <Text style={styles.orderStatus}>{statusText(order)}</Text>
+          {order.is_test_order ? <Text style={styles.testOrder}>DEMO TEST · NO PAYMENT</Text> : null}
           <Text style={styles.orderDate}>{new Date(order.created_at).toLocaleString()}</Text>
         </View>
         <View style={styles.orderRight}>
@@ -130,6 +132,8 @@ const styles = StyleSheet.create({
   orderNumber: { color: C.ink, fontSize: 12, fontWeight: '900' },
   storeName: { color: C.muted, fontSize: 10, marginTop: 3 },
   orderStatus: { color: C.ink2, fontSize: 11, fontWeight: '800', marginTop: 5, textTransform: 'capitalize' },
+  testOrder: { color: '#8A4B08', fontSize: 8, fontWeight: '900', marginTop: 4, letterSpacing: 0.4 },
+
   orderDate: { color: C.muted, fontSize: 9, marginTop: 3 },
   orderRight: { alignItems: 'flex-end', gap: 8 },
   orderTotal: { color: C.ink, fontSize: 12, fontWeight: '900' },
