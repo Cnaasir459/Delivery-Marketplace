@@ -9,7 +9,7 @@ import { Segmented } from './Controls';
 import { Sheet } from './Sheet';
 
 export function LocationSheet() {
-  const { catalog, location, browseLocation, overlay, applyLocation, applyBrowseLocation, closeOverlay, savedAddresses, saveAddress, language } = useApp();
+  const { catalog, location, browseLocation, overlay, applyLocation, applyBrowseLocation, closeOverlay, savedAddresses, saveAddress, language, refreshLocation } = useApp();
   const browsing = overlay?.type === 'location' && overlay.purpose === 'browse';
   const activeLocation = browsing ? browseLocation : location;
   const insets = useSafeAreaInsets();
@@ -32,6 +32,7 @@ export function LocationSheet() {
   const [manualApt, setManualApt] = useState('');
   const [manualLabel, setManualLabel] = useState(language === 'so' ? 'Hoyga' : 'Home');
   const [manualError, setManualError] = useState('');
+  const [detectingLocation, setDetectingLocation] = useState(false);
 
   const delivery = mode === 'delivery';
   const q = query.trim().toLowerCase();
@@ -97,6 +98,16 @@ export function LocationSheet() {
       zip: c.zip,
       label: '',
     });
+  };
+
+  const detectMyLocation = async () => {
+    if (detectingLocation) return;
+    setDetectingLocation(true);
+    try {
+      await refreshLocation();
+    } finally {
+      setDetectingLocation(false);
+    }
   };
 
   const saveManualAddress = () => {
@@ -212,6 +223,22 @@ export function LocationSheet() {
 
         {delivery ? (
           <>
+            {!browsing ? (
+              <Pressable
+                testID="loc-use-current"
+                accessibilityRole="button"
+                disabled={detectingLocation}
+                onPress={() => void detectMyLocation()}
+                style={[styles.detectButton, detectingLocation && { opacity: 0.65 }]}
+              >
+                <Icon name="location-arrow" size={18} color={C.red} />
+                <Text style={styles.detectButtonText}>
+                  {detectingLocation
+                    ? (language === 'so' ? 'Goobta waa la ogaanayaa…' : 'Detecting your location…')
+                    : (language === 'so' ? 'Isticmaal goobtayda hadda' : 'Use my current location')}
+                </Text>
+              </Pressable>
+            ) : null}
             {!q ? (
               <>
                 <Text style={styles.sectionLabel}>{language === 'so' ? 'Cinwaanada kaydsan' : 'Saved addresses'}</Text>
@@ -380,6 +407,20 @@ export function LocationSheet() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 4 },
+  detectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    minHeight: 48,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: C.red,
+    backgroundColor: C.red50,
+  },
+  detectButtonText: { color: C.redInk, fontSize: 14, fontWeight: '800' },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
