@@ -26,7 +26,7 @@ const descriptionFor = (value: string) => {
   if (key.includes('payout') || key.includes('settle')) return 'Review payout status and settlement activity.';
   if (key.includes('delivery') || key.includes('activity')) return 'Monitor delivery progress and partner activity.';
   if (key.includes('permission') || key.includes('security')) return 'Review access controls and platform safeguards.';
-  return 'A focused workspace for reviewing and managing this part of SomaliDash.';
+  return 'A focused workspace for reviewing and managing this part of Dhaqso.';
 };
 
 export function RolePage({ title, subtitle, sections, onSignOut, footer }: { title: string; subtitle: string; sections: string[]; onSignOut?: () => void; footer?: ReactNode }) {
@@ -37,7 +37,7 @@ export function RolePage({ title, subtitle, sections, onSignOut, footer }: { tit
     <View style={styles.root}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 104 }]}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>{isDasher ? 'SOMALIDASH  /  DASHER' : 'SOMALIDASH  /  OPERATIONS'}</Text>
+          <Text style={styles.eyebrow}>{isDasher ? 'DHAQSO  /  DASHER' : 'DHAQSO  /  OPERATIONS'}</Text>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
@@ -53,7 +53,7 @@ export function RolePage({ title, subtitle, sections, onSignOut, footer }: { tit
           <View style={styles.heroRule} />
           <View style={styles.heroFoot}>
             <Text style={styles.heroFootText}>{sections.length} workspace areas</Text>
-            <Text style={styles.heroFootText}>SomaliDash</Text>
+            <Text style={styles.heroFootText}>Dhaqso</Text>
           </View>
         </View>
 
