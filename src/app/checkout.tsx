@@ -98,10 +98,16 @@ export default function CheckoutScreen() {
         permission = await ExpoLocation.requestForegroundPermissionsAsync();
       }
       if (permission.status !== 'granted') return;
-      const position = await ExpoLocation.getCurrentPositionAsync({
-        accuracy: ExpoLocation.Accuracy.Balanced,
-        mayShowUserSettingsDialog: true,
-      });
+      let position = await ExpoLocation.getLastKnownPositionAsync({
+        maxAge: 5 * 60 * 1000,
+        requiredAccuracy: 2000,
+      }).catch(() => null);
+      if (!position) {
+        position = await ExpoLocation.getCurrentPositionAsync({
+          accuracy: ExpoLocation.Accuracy.Balanced,
+          mayShowUserSettingsDialog: true,
+        });
+      }
       const { latitude, longitude } = position.coords;
       // Keep automatic pins inside Somalia; otherwise let the customer choose manually.
       if (active && latitude >= -2 && latitude <= 12.5 && longitude >= 40 && longitude <= 52) {
@@ -297,8 +303,7 @@ export default function CheckoutScreen() {
       if (isDemoStore) {
         if (placingDemo) return;
         setPlacingDemo(true);
-        const { data, error } = await supabase.rpc('create_customer_order', {
-          p_store_id: cart.restaurantId,
+        const { data, error } = await supabase.rpc('create_demo_order', {
           p_items: cart.items.map((item) => ({ menu_item_id: item.itemId, quantity: item.qty })),
           p_delivery_address: [cur.details.address, cur.details.apt].filter(Boolean).join(', '),
           p_delivery_city: cur.details.city || location.city,
