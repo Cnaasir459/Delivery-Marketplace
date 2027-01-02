@@ -87,9 +87,11 @@ interface Props {
   nextLabel?: string;
   deliveryPin?: MapPinCoordinate | null;
   onDeliveryPinChange?: (coordinate: MapPinCoordinate) => void;
+  onDetectLocation?: () => void;
+  detectingLocation?: boolean;
 }
 
-export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack, nextLabel, deliveryPin = null, onDeliveryPinChange }: Props) {
+export function DetailsStep({ details, errors, pickup, restaurant, onChange, onDropoff, onAutofill, onNext, onBack, nextLabel, deliveryPin = null, onDeliveryPinChange, onDetectLocation, detectingLocation = false }: Props) {
   const F = (key: DetailKey, label: string, opts: Partial<FieldProps> = {}) => (
     <Field
       fieldKey={key}
@@ -154,6 +156,18 @@ export function DetailsStep({ details, errors, pickup, restaurant, onChange, onD
         <View style={styles.pinSection}>
           <Text style={styles.optTitle}>Pin your exact delivery location</Text>
           <Text style={styles.pinHint}>We detect your location and place the pin automatically. Move the map and tap only if you need to correct the exact building or entrance.</Text>
+          <Pressable
+            testID="co-detect-location"
+            accessibilityRole="button"
+            disabled={detectingLocation}
+            onPress={onDetectLocation}
+            style={[styles.detectLocationButton, detectingLocation && { opacity: 0.65 }]}
+          >
+            <Icon name="location-arrow" size={16} color={C.redInk} />
+            <Text style={styles.detectLocationText}>
+              {detectingLocation ? 'Detecting current location…' : 'Use my current location'}
+            </Text>
+          </Pressable>
           <AddressPinPicker city={details.city} value={deliveryPin} onChange={(coordinate) => onDeliveryPinChange?.(coordinate)} />
           <Text style={[styles.pinCoordinates, !deliveryPin && styles.pinMissing]}>
             {deliveryPin
@@ -268,6 +282,18 @@ const styles = StyleSheet.create({
   error: { color: '#B3261E', fontSize: 12.5, fontWeight: '600', marginTop: 5, lineHeight: 17 },
   hint: { color: C.muted, fontSize: 12, marginTop: 5, lineHeight: 17 },
   pinSection: { marginTop: 18, gap: 8 },
+  detectLocationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 42,
+    borderRadius: 11,
+    borderWidth: 1.2,
+    borderColor: C.red,
+    backgroundColor: C.red50,
+  },
+  detectLocationText: { color: C.redInk, fontSize: 12.5, fontWeight: '800' },
   pinHint: { color: C.muted, fontSize: 11, lineHeight: 16 },
   pinCoordinates: { color: C.ink, fontSize: 10, fontWeight: '800' },
   pinMissing: { color: C.red },
