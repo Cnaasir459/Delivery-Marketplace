@@ -41,7 +41,6 @@ import {
 import { maskPhone, phoneForProvider } from '../lib/phone';
 import { useApp } from '../store/AppContext';
 import { supabase } from '../lib/supabase';
-import { supabase } from '../lib/supabase';
 import { C } from '../theme';
 
 type DetailKey = keyof CheckoutDetails;
