@@ -71,7 +71,7 @@ export default function AdminCustomers() {
     if (target.role === 'admin' || target.id === adminUser?.id) return;
     Alert.alert(
       'Remove this account?',
-      'This permanently removes sign-in access, anonymizes personal profile details and removes saved addresses and identity documents. Order, delivery, store and payout history stays intact for records.',
+      'This permanently removes the sign-in account. Approved dasher and merchant identity records and documents are retained in a restricted administrator archive. Unapproved application documents are removed. Other account data is handled under the account-deletion policy.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -98,7 +98,7 @@ export default function AdminCustomers() {
               setUsers((current) => current.map((item) => item.id === target.id
                 ? { ...item, is_active: false, full_name: 'Deleted account', email: null, phone: null }
                 : item));
-              toast('Account removed. Order history preserved.');
+              toast('Account deleted. Approved identity records retained.');
             } catch (deleteError) {
               Alert.alert('Deletion blocked', deleteError instanceof Error ? deleteError.message : 'The account could not be deleted.');
             } finally {

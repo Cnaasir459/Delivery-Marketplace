@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon';
 const cards = [
   { title: 'Dasher applications', subtitle: 'Review delivery partner applications and verification details.', icon: 'scooter', route: '/(admin)/dasher-applications', tone: '#EAF7EF' },
   { title: 'Merchant applications', subtitle: 'Review business applications before stores can operate.', icon: 'bag', route: '/(admin)/merchant-applications', tone: '#FFF0E8' },
+  { title: 'Identity archive', subtitle: 'Search approved partner identity records retained after account deletion.', icon: 'shield-check', route: '/(admin)/identity-archive', tone: '#EAF0FF' },
 ];
 
 export default function AdminApplications() {

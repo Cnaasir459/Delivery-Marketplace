@@ -7,6 +7,8 @@ const corsHeaders = {
   'Content-Type': 'application/json',
 };
 
+type PartnerRole = 'dasher' | 'merchant';
+
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
@@ -29,6 +31,10 @@ async function collectStoragePaths(
     }
   }
   return paths;
+}
+
+function isApproved(status: unknown): boolean {
+  return status === 'approved' || status === 'verified';
 }
 
 Deno.serve(async (request: Request) => {
@@ -93,7 +99,7 @@ Deno.serve(async (request: Request) => {
 
   const { data: targetProfile, error: profileError } = await adminClient
     .from('profiles')
-    .select('role')
+    .select('role,full_name,email,phone')
     .eq('id', targetUserId)
     .maybeSingle();
   if (profileError) return respond(500, { ok: false, message: 'Could not load the target account.' });
@@ -107,7 +113,6 @@ Deno.serve(async (request: Request) => {
     return respond(404, { ok: false, message: 'The sign-in account could not be found.' });
   }
 
-  // Remove every object in this user's identity-document storage folder first.
   let storagePaths: string[];
   try {
     storagePaths = await collectStoragePaths(adminClient, 'identity-documents', targetUserId);
@@ -117,30 +122,123 @@ Deno.serve(async (request: Request) => {
       message: error instanceof Error ? error.message : 'Could not inspect account storage.',
     });
   }
-  if (storagePaths.length) {
-    const { error: storageError } = await adminClient.storage
-      .from('identity-documents')
-      .remove(storagePaths);
-    if (storageError) {
+
+  // Read both partner records before deletion. Fail closed if their status cannot be checked.
+  const [
+    dasherApplicationResult,
+    merchantApplicationResult,
+    dasherProfileResult,
+    merchantProfileResult,
+    merchantResult,
+  ] = await Promise.all([
+    adminClient.from('dasher_applications')
+      .select('id,application_status,reviewed_at,reviewed_by')
+      .eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    adminClient.from('merchant_applications')
+      .select('id,application_status,reviewed_at,reviewed_by')
+      .eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    adminClient.from('dasher_profiles')
+      .select('verification_status,phone')
+      .eq('user_id', targetUserId).maybeSingle(),
+    adminClient.from('merchant_profiles')
+      .select('verification_status,phone,email,business_name')
+      .eq('user_id', targetUserId).maybeSingle(),
+    adminClient.from('merchants')
+      .select('business_name')
+      .eq('user_id', targetUserId).maybeSingle(),
+  ]);
+
+  const recordErrors = [
+    dasherApplicationResult.error,
+    merchantApplicationResult.error,
+    dasherProfileResult.error,
+    merchantProfileResult.error,
+    merchantResult.error,
+  ].filter(Boolean);
+  if (recordErrors.length) {
+    return respond(500, { ok: false, message: 'Could not verify partner approval and identity records. No account was deleted.' });
+  }
+
+  const approvedRoles: PartnerRole[] = [];
+  if (
+    dasherApplicationResult.data?.application_status === 'approved' ||
+    isApproved(dasherProfileResult.data?.verification_status)
+  ) approvedRoles.push('dasher');
+
+  if (
+    merchantApplicationResult.data?.application_status === 'approved' ||
+    isApproved(merchantProfileResult.data?.verification_status)
+  ) approvedRoles.push('merchant');
+
+  const retainedPaths = new Set<string>();
+  const archiveRows = approvedRoles.map((role) => {
+    const rolePrefix = targetUserId + '/' + role + '/';
+    const documentPaths = storagePaths.filter((path) => path.startsWith(rolePrefix));
+    for (const path of documentPaths) retainedPaths.add(path);
+
+    const application = role === 'dasher'
+      ? dasherApplicationResult.data
+      : merchantApplicationResult.data;
+    const partnerProfile = role === 'dasher'
+      ? dasherProfileResult.data
+      : merchantProfileResult.data;
+
+    return {
+      original_user_id: targetUserId,
+      role,
+      display_name: targetProfile.full_name || '',
+      email: targetProfile.email || targetAuth.user.email || null,
+      phone: partnerProfile?.phone || targetProfile.phone || null,
+      business_name: role === 'merchant'
+        ? (merchantProfileResult.data?.business_name || merchantResult.data?.business_name || null)
+        : null,
+      application_status: application?.application_status || null,
+      verification_status: partnerProfile?.verification_status || 'approved',
+      source_application_id: application?.id || null,
+      approved_at: application?.reviewed_at || new Date().toISOString(),
+      approved_by: application?.reviewed_by || null,
+      document_paths: documentPaths,
+      archived_reason: 'account_deletion',
+    };
+  });
+
+  // Archive first. If this fails, do not delete the user or any identity documents.
+  for (const archiveRow of archiveRows) {
+    const { error: archiveError } = await adminClient
+      .from('identity_verifications')
+      .upsert(archiveRow, { onConflict: 'original_user_id,role' });
+    if (archiveError) {
       return respond(500, {
         ok: false,
-        message: 'Could not remove the account files. No account was deleted.',
+        message: 'Could not archive approved identity records. No account was deleted.',
       });
     }
   }
 
-  // Hard-delete Auth user. Database ON DELETE CASCADE constraints remove
-  // profiles, addresses, partner records, stores, orders, deliveries,
-  // payments, and other user-owned rows in the same database transaction.
+  // Only unapproved or unclassified application documents are removed.
+  const pathsToRemove = storagePaths.filter((path) => !retainedPaths.has(path));
+  if (pathsToRemove.length) {
+    const { error: storageError } = await adminClient.storage
+      .from('identity-documents')
+      .remove(pathsToRemove);
+    if (storageError) {
+      return respond(500, {
+        ok: false,
+        message: 'Could not clean up unapproved identity files. No account was deleted.',
+      });
+    }
+  }
+
+  // Auth deletion cascades ordinary account data. The identity archive and its
+  // Storage objects deliberately have no FK/cascade and survive permanently.
   const { error: deleteError } = await adminClient.auth.admin.deleteUser(targetUserId, false);
   if (deleteError) {
     return respond(500, {
       ok: false,
-      message: 'Account files were removed, but permanent account deletion failed: ' + deleteError.message,
+      message: 'Identity records were preserved, but permanent account deletion failed: ' + deleteError.message,
     });
   }
 
-  // Keep a minimal administrative event without retaining the deleted user's ID.
   const { error: auditError } = await adminClient.from('admin_audit_logs').insert({
     admin_user_id: callerResult.user.id,
     action: 'user_account_permanently_deleted',
@@ -149,15 +247,18 @@ Deno.serve(async (request: Request) => {
     details: {
       role: targetProfile.role,
       source: 'admin_center',
-      deletion_mode: 'hard_delete_with_cascade',
+      deletion_mode: 'hard_delete_with_identity_archive',
+      identityRolesArchived: approvedRoles,
+      identityDocumentsRetained: retainedPaths.size,
     },
   });
 
   return respond(200, {
     ok: true,
     action: 'hard_deleted',
-    message: 'The account and its associated database records were permanently deleted.',
-    storageObjectsRemoved: storagePaths.length,
+    message: 'The account was permanently deleted. Approved partner identity records and documents were retained for administrator review.',
+    identityRecordsArchived: archiveRows.length,
+    identityDocumentsRetained: retainedPaths.size,
     auditLogged: !auditError,
   });
 });
