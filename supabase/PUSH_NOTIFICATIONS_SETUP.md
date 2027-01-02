@@ -4,7 +4,9 @@ The database now dispatches each new `public.notifications` row automatically th
 
 ## 1. Link the Expo app to an EAS project
 
-The remaining remote-push prerequisite is a real EAS project ID. Run `eas init` from the mobile app project using the Expo account that owns the app. This creates or links the Expo project and adds `extra.eas.projectId` to the app configuration. Alternatively set:
+The remaining remote-push prerequisite is a real EAS project ID. Run `eas init` from the mobile app project using the Expo account that owns the app. This creates or links the Expo project and adds `extra.eas.projectId` to the app configuration. For the GitHub Actions IPA workflow, add a **repository Actions variable** named `EAS_PROJECT_ID` with that UUID in [Repository Variables](https://github.com/Cnaasir459/Somali-Dash/settings/variables/actions). The workflow passes it into the iOS JavaScript bundle as `EXPO_PUBLIC_EAS_PROJECT_ID`. This is a public project identifier, not a secret.
+
+For local builds, set:
 
 ```env
 EXPO_PUBLIC_EAS_PROJECT_ID=your-eas-project-uuid
