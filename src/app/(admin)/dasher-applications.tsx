@@ -36,7 +36,11 @@ export default function DasherApplicationsScreen() {
       setLoading(false);
       return;
     }
-    const rows = (data || []) as Array<Omit<DasherApplication, 'profiles'>>;
+    const rows = ((data || []) as Array<Omit<DasherApplication, 'profiles'>>).filter((row) => {
+      const documents = row.application_data?.identity_documents as { front_path?: unknown; back_path?: unknown } | undefined;
+      return typeof documents?.front_path === 'string' && !!documents.front_path
+        && typeof documents?.back_path === 'string' && !!documents.back_path;
+    });
     const userIds = rows.map((row) => row.user_id);
     const { data: profiles, error: profileError } = userIds.length
       ? await supabase.from('profiles').select('id,full_name,email,phone').in('id', userIds)
