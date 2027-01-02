@@ -235,7 +235,7 @@ export default function CustomerHomeScreen() {
 
       <View style={styles.trustRow}>
         <Icon name="check-circle" size={16} color={C.green} />
-        <Text style={styles.trustText}>{language === 'so' ? 'Dukaamada iyo alaabtu waxay ka yimaadaan xogta tooska ah ee SomaliDash.' : 'Store listings and product availability come directly from Dhaqso merchant data.'}</Text>
+        <Text style={styles.trustText}>{language === 'so' ? 'Dukaamada iyo alaabtu waxay ka yimaadaan xogta tooska ah ee Dhaqso.' : 'Store listings and product availability come directly from Dhaqso merchant data.'}</Text>
       </View>
     </ScrollView>
   );
